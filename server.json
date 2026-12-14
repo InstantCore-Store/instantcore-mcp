@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "store.instantcore/wholesale-marketplace",
+  "title": "InstantCore Wholesale & Volume Catalog",
+  "description": "Remote Streamable HTTP MCP server for InstantCore Store: search live digital AI, developer & VPN plans, compare 0%-fee multi-chain USDT/USDC pricing, and run automated ic_test_ sandbox or funded volume orders.",
+  "version": "1.0.1",
+  "websiteUrl": "https://instantcore.store/developers/",
+  "icons": [
+    {
+      "src": "https://instantcore.store/assets/brand/avatar.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "1024x1024"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.instantcore.store/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional API key (ic_test_ sandbox or ic_live_ funded) for balance, volume orders, and order status. Read-only discovery tools require no authentication.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
