@@ -2,9 +2,14 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "store.instantcore/wholesale-marketplace",
   "title": "InstantCore Wholesale & Volume Catalog",
-  "description": "Remote Streamable HTTP MCP server for InstantCore Store: search live digital AI, developer & VPN plans, compare 0%-fee multi-chain USDT/USDC pricing, and run automated ic_test_ sandbox or funded volume orders.",
-  "version": "1.0.1",
+  "description": "800+ digital subscriptions & APIs. 0%-fee multi-chain USDT & USDC across 4 EVM chains.",
+  "version": "1.0.2",
   "websiteUrl": "https://instantcore.store/developers/",
+  "repository": {
+    "url": "https://github.com/InstantCore-Store/instantcore-mcp",
+    "source": "github",
+    "id": "1495640014"
+  },
   "icons": [
     {
       "src": "https://instantcore.store/assets/brand/avatar.png",
