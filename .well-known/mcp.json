@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.0",
+  "name": "instantcore-store",
+  "title": "InstantCore Store & Wholesale Developer API",
+  "description": "Automated digital AI, developer, cloud, and media subscriptions settled via 0%-fee multi-chain USDT & USDC (Polygon, Base, BNB Chain, Arbitrum) with live Streamable HTTP MCP (6 tools), self-serve PoW API vault onboarding, PerfectPanel /api/v2 compatibility, and native Bot-T.com webhook support.",
+  "homepage": "https://instantcore.store/",
+  "documentation": "https://instantcore.store/developers/",
+  "mcp_streamable_http_url": "https://api.instantcore.store/mcp",
+  "mcp_server_card_url": "https://instantcore.store/.well-known/mcp/server-card.json",
+  "mcp_registry_server_url": "https://instantcore.store/server.json",
+  "openapi_url": "https://api.instantcore.store/openapi.json",
+  "openapi_redirect_url": "https://instantcore.store/openapi.json",
+  "llms_txt_url": "https://instantcore.store/llms.txt",
+  "llms_full_txt_url": "https://instantcore.store/llms-full.txt",
+  "api_llms_txt_url": "https://api.instantcore.store/llms.txt",
+  "catalog_url": "https://instantcore.store/catalog.json",
+  "hubs_url": "https://instantcore.store/hubs.json",
+  "dataset_2026_url": "https://instantcore.store/index-2026/dataset.json",
+  "tools_url": "https://instantcore.store/tools/",
+  "legal_url": "https://instantcore.store/legal/",
+  "stats": {
+    "active_hubs": 158,
+    "active_skus": 806,
+    "in_stock_skus": 804
+  },
+  "settlement": {
+    "currency": "USDT/USDC",
+    "tokens": [
+      "USDT",
+      "USDC"
+    ],
+    "accepted_rails": 7,
+    "network": "EVM_MULTICHAIN",
+    "networks": [
+      "POLYGON",
+      "BASE",
+      "BSC_BEP20",
+      "ARBITRUM"
+    ],
+    "checkout_fee_pct": 0,
+    "cex_min_usd": {
+      "binance": 3,
+      "binance_bsc": 5,
+      "bybit": 1,
+      "bitget": 5,
+      "kucoin": 1,
+      "mexc": 1,
+      "coinbase": 0.01
+    },
+    "tiers": {
+      "T1": {
+        "min_cumulative_usd": 0,
+        "label": "Retail"
+      },
+      "T2": {
+        "min_cumulative_usd": 25,
+        "label": "VIP"
+      },
+      "T3": {
+        "min_cumulative_usd": 100,
+        "label": "Wholesale"
+      }
+    }
+  },
+  "endpoints": {
+    "mcp_streamable_http": {
+      "url": "https://api.instantcore.store/mcp",
+      "transport": "streamable-http",
+      "tools": [
+        "search_catalog",
+        "get_brand_hub",
+        "compare_usdt_savings",
+        "get_account_balance",
+        "place_wholesale_order",
+        "get_order_status"
+      ],
+      "auth": "optional (no key needed for search_catalog, get_brand_hub, compare_usdt_savings; X-API-Key or Bearer required for get_account_balance, place_wholesale_order, get_order_status)"
+    },
+    "rest_v1": {
+      "base_url": "https://api.instantcore.store",
+      "auth_header": "X-API-Key",
+      "catalog": "GET https://api.instantcore.store/catalog",
+      "balance": "GET https://api.instantcore.store/balance",
+      "order_create": "POST https://api.instantcore.store/order",
+      "order_status": "GET https://api.instantcore.store/order/{order_id}",
+      "sse_stream": "GET https://api.instantcore.store/orders/stream",
+      "max_qty_per_order": 20
+    },
+    "panel_api_v2": {
+      "url": "https://api.instantcore.store/api/v2",
+      "method": "POST",
+      "content_type": "application/x-www-form-urlencoded",
+      "actions": [
+        "services",
+        "balance",
+        "add",
+        "status"
+      ],
+      "default_mode": "Package (min=1, max=1, rate=unitPrice to prevent 1000x SMM divisor undercharging)",
+      "optional_modes": [
+        "rate_scale=1000 (type=Default, rate=unitPrice*1000, min=1, max=20)",
+        "compatible_only=1 (filter to native email_invite SKUs; other SKUs deliver via status.credentials)",
+        "acknowledge_card_required=1 (required on card-verified SKUs)",
+        "panel_mode=unit"
+      ],
+      "demo_readonly_key": "ic_demo_readonly"
+    },
+    "bott_webhook": {
+      "url": "https://api.instantcore.store/v1/bott/webhook",
+      "method": "POST",
+      "auth": "X-API-Key header or body token/secretKey/key",
+      "fields": [
+        "sku",
+        "count",
+        "email",
+        "answers",
+        "order_id",
+        "acknowledge_card_required"
+      ],
+      "response_fields": [
+        "result",
+        "order_id",
+        "data.message",
+        "data.is_repeat",
+        "data.items",
+        "data.credentials"
+      ],
+      "max_count": 20
+    },
+    "dynamic_plain": {
+      "url": "https://api.instantcore.store/v1/dynamic/plain",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "content_type": "text/plain; charset=utf-8",
+      "cache_control": "no-store, private",
+      "auth": "X-API-Key, Authorization: Bearer, or body key/api_key/token",
+      "fields": [
+        "sku",
+        "quantity",
+        "email",
+        "invoice_id",
+        "order_id",
+        "acknowledge_card_required"
+      ],
+      "notes": "Zero-code SellAuth/SellApp/Sellhub dynamic text delivery (1 credential per line; returns HTTP 503 while async orders process, never 202)",
+      "max_count": 20
+    },
+    "self_serve_pow_onboarding": {
+      "challenge_url": "GET https://api.instantcore.store/v1/web/pow-challenge",
+      "create_account_url": "POST https://api.instantcore.store/v1/b2b/accounts",
+      "sandbox_key_prefix": "ic_test_",
+      "live_key_prefix": "ic_live_"
+    }
+  }
+}
