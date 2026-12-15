@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "name": "instantcore-store",
-  "title": "InstantCore Store & Wholesale Developer API",
-  "description": "Automated digital AI, developer, cloud, and media subscriptions settled via 0%-fee multi-chain USDT & USDC (Polygon, Base, BNB Chain, Arbitrum) with live Streamable HTTP MCP (6 tools), self-serve PoW API vault onboarding, PerfectPanel /api/v2 compatibility, and native Bot-T.com webhook support.",
+  "title": "InstantCore Store & Volume Partner API",
+  "description": "Automated digital AI, developer, cloud, and media subscriptions (760+ digital plans across 150+ brands) settled via 7 0%-fee multi-chain USDT & USDC rails (Polygon, Arbitrum, Base, BNB Chain) with live Streamable HTTP MCP (7 tools), live GET /catalog.csv feed, self-serve PoW API vault onboarding, PerfectPanel /api/v2 compatibility, and native Bot-T.com webhook support.",
   "homepage": "https://instantcore.store/",
   "documentation": "https://instantcore.store/developers/",
   "mcp_streamable_http_url": "https://api.instantcore.store/mcp",
@@ -14,14 +14,21 @@
   "llms_full_txt_url": "https://instantcore.store/llms-full.txt",
   "api_llms_txt_url": "https://api.instantcore.store/llms.txt",
   "catalog_url": "https://instantcore.store/catalog.json",
+  "catalog_csv_url": "https://api.instantcore.store/catalog.csv",
   "hubs_url": "https://instantcore.store/hubs.json",
   "dataset_2026_url": "https://instantcore.store/index-2026/dataset.json",
   "tools_url": "https://instantcore.store/tools/",
   "legal_url": "https://instantcore.store/legal/",
+  "trust": {
+    "glama_tdqs": "A",
+    "glama_url": "https://glama.ai/mcp/servers/InstantCore-Store/instantcore-mcp",
+    "sealkeeper_tier": "Bronze",
+    "sealkeeper_checks": "5/5 Bronze"
+  },
   "stats": {
-    "active_hubs": 158,
-    "active_skus": 806,
-    "in_stock_skus": 804
+    "active_hubs": 152,
+    "active_skus": 768,
+    "in_stock_skus": 763
   },
   "settlement": {
     "currency": "USDT/USDC",
@@ -30,12 +37,23 @@
       "USDC"
     ],
     "accepted_rails": 7,
+    "default_rail": "polygon_usdt",
+    "min_topup_usd": 1,
     "network": "EVM_MULTICHAIN",
     "networks": [
       "POLYGON",
+      "ARBITRUM",
       "BASE",
-      "BSC_BEP20",
-      "ARBITRUM"
+      "BSC_BEP20"
+    ],
+    "rails": [
+      "polygon_usdt",
+      "polygon_usdc",
+      "arbitrum_usdt",
+      "arbitrum_usdc",
+      "base_usdc",
+      "bsc_usdt",
+      "bsc_usdc"
     ],
     "checkout_fee_pct": 0,
     "cex_min_usd": {
@@ -72,15 +90,18 @@
         "compare_usdt_savings",
         "get_account_balance",
         "place_wholesale_order",
+        "get_quote_and_checkout",
         "get_order_status"
       ],
-      "auth": "optional (no key needed for search_catalog, get_brand_hub, compare_usdt_savings; X-API-Key or Bearer required for get_account_balance, place_wholesale_order, get_order_status)"
+      "auth": "optional (no key needed for search_catalog, get_brand_hub, compare_usdt_savings, get_quote_and_checkout; X-API-Key or Bearer required for get_account_balance, place_wholesale_order, get_order_status)"
     },
     "rest_v1": {
       "base_url": "https://api.instantcore.store",
       "auth_header": "X-API-Key",
       "catalog": "GET https://api.instantcore.store/catalog",
+      "catalog_csv": "GET https://api.instantcore.store/catalog.csv",
       "balance": "GET https://api.instantcore.store/balance",
+      "topup": "POST https://api.instantcore.store/v1/b2b/topup",
       "order_create": "POST https://api.instantcore.store/order",
       "order_status": "GET https://api.instantcore.store/order/{order_id}",
       "sse_stream": "GET https://api.instantcore.store/orders/stream",
@@ -94,11 +115,15 @@
         "services",
         "balance",
         "add",
-        "status"
+        "status",
+        "refill",
+        "refill_status",
+        "cancel"
       ],
       "default_mode": "Package (min=1, max=1, rate=unitPrice to prevent 1000x SMM divisor undercharging)",
       "optional_modes": [
         "rate_scale=1000 (type=Default, rate=unitPrice*1000, min=1, max=20)",
+        "no_card_only=1 (exclude trial activation links requiring a payment card)",
         "compatible_only=1 (filter to native email_invite SKUs; other SKUs deliver via status.credentials)",
         "acknowledge_card_required=1 (required on card-verified SKUs)",
         "panel_mode=unit"
