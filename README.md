@@ -5,6 +5,8 @@
 [![MCP Protocol](https://img.shields.io/badge/MCP-Streamable_HTTP_%2B_stdio-3b82f6?style=flat-square)](https://api.instantcore.store/mcp)
 [![Settlement](https://img.shields.io/badge/Settlement-7_Rails_0%25_USDT%2FUSDC-10b981?style=flat-square)](https://instantcore.store/developers/)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-instantcore-store-instantcore-mcp-006eb9ff/badge.svg)](https://www.tensorblock.co/mcp/servers/github-instantcore-store-instantcore-mcp-006eb9ff)
+
 Model Context Protocol (MCP) server and zero-dependency Node 18+ stdio bridge for the **InstantCore** Volume & Partner API (`https://api.instantcore.store/mcp`), providing live access to **760+ digital plans across 150+ brands** (AI, developer tools, cloud, creator suites, VPNs, and digital vouchers).
 
 - **Remote Streamable HTTP Endpoint**: `https://api.instantcore.store/mcp`
