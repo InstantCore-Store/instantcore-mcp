@@ -1,0 +1,49 @@
+{
+  "name": "@instantcore/mcp",
+  "version": "1.0.2",
+  "description": "Zero-dependency MCP stdio bridge for the InstantCore Streamable HTTP Volume & Partner digital goods catalog server (760+ plans, 7 tools, 7 0%-fee USDT/USDC rails).",
+  "mcpName": "store.instantcore/wholesale-marketplace",
+  "license": "MIT",
+  "homepage": "https://instantcore.store/developers/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/InstantCore-Store/instantcore-mcp.git"
+  },
+  "bugs": {
+    "url": "https://instantcore.store/developers/"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "instantcore",
+    "wholesale",
+    "volume-api",
+    "usdt",
+    "usdc",
+    "polygon",
+    "arbitrum",
+    "base",
+    "bep20",
+    "digital-goods",
+    "streamable-http"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "instantcore-mcp": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    ".well-known/",
+    "examples/",
+    "server.json",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/cli.js",
+    "check": "node --check ./bin/cli.js && node --check ./verify_clean_git_identity.js",
+    "verify:identity": "node ./verify_clean_git_identity.js",
+    "prepublishOnly": "npm run check && npm run verify:identity"
+  }
+}

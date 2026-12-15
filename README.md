@@ -1,56 +1,48 @@
-# InstantCore Official MCP Server & Wholesale Volume API
+# @instantcore/mcp
 
-[![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable%20HTTP-2563eb)](https://api.instantcore.store/mcp)
-[![Storefront](https://img.shields.io/badge/Storefront-instantcore.store-10b981)](https://instantcore.store/)
-[![Telegram Bot](https://img.shields.io/badge/Telegram-%40InstantCoreBot-0088cc)](https://t.me/InstantCoreBot)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Glama TDQS: A](https://img.shields.io/badge/Glama_TDQS-A_(100%25)-22c55e?style=flat-square)](https://glama.ai/mcp/servers/InstantCore-Store/instantcore-mcp)
+[![SealKeeper Bronze](https://img.shields.io/badge/SealKeeper-Bronze_(5%2F5)-cd7f32?style=flat-square)](https://instantcore.store/.well-known/mcp/server-card.json)
+[![MCP Protocol](https://img.shields.io/badge/MCP-Streamable_HTTP_%2B_stdio-3b82f6?style=flat-square)](https://api.instantcore.store/mcp)
+[![Settlement](https://img.shields.io/badge/Settlement-7_Rails_0%25_USDT%2FUSDC-10b981?style=flat-square)](https://instantcore.store/developers/)
 
-Official discovery manifest and integration guide for the **InstantCore Store** hosted **Model Context Protocol (MCP)** server (`https://api.instantcore.store/mcp`, Streamable HTTP) and **Wholesale Volume & Partner API** (`/api/v2`, REST v1, and native Bot-T webhook).
+Model Context Protocol (MCP) server and zero-dependency Node 18+ stdio bridge for the **InstantCore** Volume & Partner API (`https://api.instantcore.store/mcp`), providing live access to **760+ digital plans across 150+ brands** (AI, developer tools, cloud, creator suites, VPNs, and digital vouchers).
 
-Browse **800+ active digital subscriptions, AI credits, developer tools, cloud plans, and VPN keys** across **158 brand hubs** with **0%-fee USDT & USDC settlement across 4 EVM chains** (Polygon, BNB Chain BEP-20, Arbitrum, and Base).
+- **Remote Streamable HTTP Endpoint**: `https://api.instantcore.store/mcp`
+- **MCP Registry Identifier**: `store.instantcore/wholesale-marketplace`
+- **MCP Discovery & Server Card**: `https://instantcore.store/.well-known/mcp.json` | `https://instantcore.store/.well-known/mcp/server-card.json`
+- **Live Public CSV Price Sheet**: `GET https://api.instantcore.store/catalog.csv` (RFC-4180 CSV, no auth required)
+- **OpenAPI 3.1 Specification**: `https://api.instantcore.store/openapi.json` (also `https://instantcore.store/openapi.json`)
+- **Developers & Free Sandbox Keys (`ic_test_`)**: https://instantcore.store/developers/
+- **Settlement (7 0%-Fee Stablecoin Rails)**: Polygon (default, USDT & USDC), Arbitrum (USDT & USDC), Base (USDC), and BNB Chain BEP-20 (USDT & USDC). Test top-ups start at `$1+` (`POST /v1/b2b/topup`, `polygon_usdt` default; live CEX minimums: Bybit/KuCoin/MEXC `$1`, Binance `$3` Polygon / `$5` BSC, Bitget `$5` BSC, Coinbase `$0.01` Base USDC). Volume tiers: Tier 1 Retail (`$0+`), Tier 2 VIP (`$25+`), Tier 3 Wholesale (`$100+`).
 
----
+## Available MCP Tools (7)
 
-## Hosted Remote MCP Endpoint
+| Tool | Auth Required | Description |
+| --- | --- | --- |
+| `search_catalog` | Optional (Public) | Search 760+ live in-stock SKUs across 150+ brands by keyword, category, `instant_only`, `no_card_only`, or `max_price_usd`. |
+| `get_brand_hub` | Optional (Public) | Inspect a brand hub (e.g. `openai_chatgpt`, `canva`, `spotify`, `google_gemini`, `nordvpn`) with all active SKUs, delivery formats, and tiered USDT/USDC pricing. |
+| `compare_usdt_savings` | Optional (Public) | Compare InstantCore 0%-fee multi-chain USDT & USDC prices across T1/T2/T3 tiers against reference US retail benchmarks. |
+| `get_quote_and_checkout` | Optional (Public) | Get an exact live quote across T1/T2/T3 tiers for any SKU and quantity (`1..20`), upfront prerequisites, 7-rail Web3/CEX checkout links, and ready-to-call `place_wholesale_order` arguments. |
+| `get_account_balance` | Yes (`X-API-Key` / Bearer / `api_key`) | Check unified USD wallet balance (funded via 7-rail USDT & USDC) and active volume tier (or `$1,000.00` simulated T3 balance with `ic_test_`). |
+| `place_wholesale_order` | Yes (`X-API-Key` / Bearer / `api_key`) | Place an idempotent automated order (`sku`, `quantity`, `idempotency_key`, optional `target_account`, `allow_assisted`, `acknowledge_card_required`). Zero side effects with `ic_test_`. |
+| `get_order_status` | Yes (`X-API-Key` / Bearer / `api_key`) | Fetch live order status and delivered credentials by numeric `order_id` or opaque `IC-` `public_ref`. |
 
-| Property | Value |
-| :--- | :--- |
-| **Streamable HTTP URL** | `https://api.instantcore.store/mcp` |
-| **Transport** | `streamable-http` (JSON-RPC 2.0) |
-| **Official Server Manifest** | `https://instantcore.store/server.json` |
-| **Discovery Manifest** | `https://instantcore.store/.well-known/mcp.json` |
-| **OpenAPI 3.1 Spec** | `https://api.instantcore.store/openapi.json` |
-| **Authentication** | Optional for discovery tools; `X-API-Key` (`ic_test_` sandbox or `ic_live_` funded) for balance & order tools |
+## 1-Click Client Setup
 
-### Available MCP Tools (6)
+Omit the `X-API-Key` header if you only need read-only discovery and quoting (`search_catalog`, `get_brand_hub`, `compare_usdt_savings`, `get_quote_and_checkout`).
 
-- **`search_catalog`** *(No Auth Required)*: Search 800+ live digital plans, AI tools, cloud subscriptions, and VPN keys with real-time availability and pricing.
-- **`get_brand_hub`** *(No Auth Required)*: Retrieve full plan matrices, conditional protection windows, and delivery formats for any of the 158 brand hubs.
-- **`compare_usdt_savings`** *(No Auth Required)*: Compare live 0%-fee USDT/USDC pricing against standard retail pricing.
-- **`get_account_balance`** *(`X-API-Key` Required)*: Inspect available USDT/USDC balance and Volume/Partner tier (`T1` Retail, `T2` VIP at `$25`, `T3` Wholesale at `$100`).
-- **`place_wholesale_order`** *(`X-API-Key` Required)*: Place automated single or batch orders (`qty: 1..20`) in `ic_test_` sandbox or `ic_live_` production mode.
-- **`get_order_status`** *(`X-API-Key` Required)*: Poll automated delivery status and retrieve delivered digital credentials or invite confirmations.
+### 1. Claude Code (1-Command CLI)
 
----
+```bash
+# Public read-only discovery & quoting (no key required)
+claude mcp add --transport http instantcore https://api.instantcore.store/mcp
 
-## Ready-to-Paste MCP Client Configs
-
-### Claude Desktop / Cursor / Windsurf / Antigravity IDE
-
-Add the hosted Streamable HTTP server to your client configuration (`claude_desktop_config.json`, `.cursor/mcp.json`, `~/.codeium/windsurf/mcp_config.json`, or Antigravity `mcp_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "instantcore": {
-      "type": "streamable-http",
-      "url": "https://api.instantcore.store/mcp"
-    }
-  }
-}
+# Authenticated (free ic_test_ sandbox or funded ic_live_ key)
+claude mcp add --transport http instantcore https://api.instantcore.store/mcp \
+  --header "X-API-Key: ic_test_your_sandbox_key_here"
 ```
 
-### With Optional API Key (For Sandbox `ic_test_` or Funded `ic_live_` Orders)
+### 2. Cursor (`.cursor/mcp.json`)
 
 ```json
 {
@@ -59,66 +51,111 @@ Add the hosted Streamable HTTP server to your client configuration (`claude_desk
       "type": "streamable-http",
       "url": "https://api.instantcore.store/mcp",
       "headers": {
-        "X-API-Key": "ic_test_your_sandbox_or_live_key"
+        "X-API-Key": "ic_test_your_sandbox_key_here"
       }
     }
   }
 }
 ```
 
----
+### 3. Claude Desktop (`claude_desktop_config.json`)
 
-## 4-Step `$5` B2B & Volume Quickstart
+Use the zero-dependency `npx @instantcore/mcp` stdio bridge (Node 18+):
 
-Get started with automated fulfillment in under 60 seconds with zero CAPTCHAs and zero checkout fees:
+```json
+{
+  "mcpServers": {
+    "instantcore": {
+      "command": "npx",
+      "args": ["-y", "@instantcore/mcp"],
+      "env": {
+        "INSTANTCORE_API_KEY": "ic_test_your_sandbox_key_here"
+      }
+    }
+  }
+}
+```
 
-1. **Mint Free Sandbox & Live API Keys (Self-Serve PoW):**
-   Fetch a lightweight 15-bit SHA-256 challenge at `GET https://api.instantcore.store/v1/web/pow-challenge`, then submit the solved nonce to `POST https://api.instantcore.store/v1/b2b/accounts` to receive both an `ic_test_` sandbox key and an `ic_live_` production key.
-2. **Verify End-to-End Flow in Sandbox (`ic_test_`):**
-   Test `search_catalog`, `place_wholesale_order`, and `get_order_status` over MCP or REST (`https://api.instantcore.store/order`) at `$0` cost using your `ic_test_` key.
-3. **Fund `$5+` via 0%-Fee USDT or USDC:**
-   Top up your balance across **4 EVM chains** (7 accepted rails): **Polygon**, **BNB Chain (BEP-20)**, **Arbitrum**, or **Base**. Exact USD shown equals exact USDT/USDC settled (`0%` checkout fee).
-4. **Connect Your Preferred Protocol:**
-   - **MCP (AI Agents):** `POST https://api.instantcore.store/mcp`
-   - **REST v1:** `GET /catalog`, `GET /balance`, `POST /order`, `GET /order/{order_id}`, `GET /orders/stream` (SSE)
-   - **Panel `/api/v2` (PerfectPanel / SocPanel compatible):** `POST https://api.instantcore.store/api/v2` (`services`, `balance`, `add`, `status`; read-only catalog preview with `key=ic_demo_readonly&action=services`)
-   - **Native Bot-T.com Webhook:** `POST https://api.instantcore.store/v1/bott/webhook`
-   - **Dynamic Plain-Text Delivery (SellAuth / SellApp / Sellhub):** `GET/POST https://api.instantcore.store/v1/dynamic/plain`
+### 4. Windsurf (`~/.codeium/windsurf/mcp_config.json`)
 
-Full developer documentation: [https://instantcore.store/developers/](https://instantcore.store/developers/)
+```json
+{
+  "mcpServers": {
+    "instantcore": {
+      "serverUrl": "https://api.instantcore.store/mcp",
+      "headers": {
+        "X-API-Key": "ic_test_your_sandbox_key_here"
+      }
+    }
+  }
+}
+```
 
----
+### 5. Cline (`cline_mcp_settings.json`)
 
-## Settlement & Multi-Chain Support
+```json
+{
+  "mcpServers": {
+    "instantcore": {
+      "type": "streamableHttp",
+      "url": "https://api.instantcore.store/mcp",
+      "headers": {
+        "X-API-Key": "ic_test_your_sandbox_key_here"
+      },
+      "disabled": false
+    }
+  }
+}
+```
 
-InstantCore accepts **USDT** and **USDC** across **4 EVM networks** with **0% checkout fee**:
+### 6. OpenAI Codex (`~/.codex/config.toml` or CLI)
 
-- **Polygon** (USDT / USDC)
-- **BNB Chain BEP-20** (USDT / USDC)
-- **Arbitrum** (USDT / USDC)
-- **Base** (USDC)
+```bash
+codex mcp add instantcore --url https://api.instantcore.store/mcp
+```
 
-Volume discount tiers unlock automatically based on cumulative spend: **T1 Retail** (`$0+`), **T2 VIP** (`$25+`), and **T3 Wholesale** (`$100+`).
+Or add to `~/.codex/config.toml`:
 
----
+```toml
+[mcp_servers.instantcore]
+url = "https://api.instantcore.store/mcp"
+http_headers = { "X-API-Key" = "ic_test_your_sandbox_key_here" }
+```
 
-## Storefront (7 Locales) & Telegram
+## Starter Examples (`examples/`)
 
-- **English:** [https://instantcore.store/](https://instantcore.store/)
-- **Spanish (Espanol):** [https://instantcore.store/es/](https://instantcore.store/es/)
-- **Russian (Русский):** [https://instantcore.store/ru/](https://instantcore.store/ru/)
-- **Arabic (العربية):** [https://instantcore.store/ar/](https://instantcore.store/ar/)
-- **Turkish (Turkce):** [https://instantcore.store/tr/](https://instantcore.store/tr/)
-- **Portuguese (Portugues):** [https://instantcore.store/pt/](https://instantcore.store/pt/)
-- **Indonesian (Bahasa Indonesia):** [https://instantcore.store/id/](https://instantcore.store/id/)
-- **Telegram Checkout Bot:** [@InstantCoreBot](https://t.me/InstantCoreBot)
-- **Official Channel:** [@InstantCore](https://t.me/InstantCore)
-- **Contact:** `hello@instantcore.store`
+Ready-to-run integration templates are included in [`examples/`](./examples/):
 
----
+- [`examples/n8n-wholesale-fulfillment.json`](./examples/n8n-wholesale-fulfillment.json): Importable n8n workflow querying `GET /catalog`, previewing PerfectPanel `POST /api/v2`, and placing a zero-cost `ic_test_` sandbox order.
+- [`examples/python-quickstart.py`](./examples/python-quickstart.py): Zero-dependency Python 3 script solving the 15-bit SHA-256 PoW challenge to mint keys (`POST /v1/b2b/accounts`), reading live `GET /catalog.csv`, and placing an `ic_test_` sandbox order.
+- [`examples/typescript-quickstart.ts`](./examples/typescript-quickstart.ts): Zero-dependency TypeScript script invoking Streamable HTTP `/mcp` (`initialize`, `tools/list`, `search_catalog`, and `get_quote_and_checkout`).
+- [`examples/chatgpt-custom-gpt-actions.md`](./examples/chatgpt-custom-gpt-actions.md): 1-click OpenAPI 3.1 Custom GPT Actions setup using `https://instantcore.store/openapi.json`.
 
-## Manifest Files in This Repository
+## Free Sandbox Testing (`ic_test_`)
 
-- [`server.json`](server.json): Official MCP Registry server descriptor (`https://instantcore.store/server.json`).
-- [`.well-known/mcp.json`](.well-known/mcp.json): Machine-readable storefront, MCP, REST v1, `/api/v2`, and Bot-T endpoint specification.
-- [`LICENSE`](LICENSE): MIT License.
+Mint a free sandbox key (`ic_test_...`) and production key (`ic_live_...`) in under 60 seconds with zero CAPTCHAs at https://instantcore.store/developers/ (or programmatically via `GET https://api.instantcore.store/v1/web/pow-challenge` + `POST https://api.instantcore.store/v1/b2b/accounts`).
+
+All `ic_test_` calls return simulated Tier 3 balances (`$1,000.00`) and test credentials with zero database mutations or charges.
+
+## REST, CSV, Panel & Webhook Endpoints
+
+- **Live CSV Feed**: `GET https://api.instantcore.store/catalog.csv` (no auth; columns: `sku,service_id,title,brand,category,delivery_mode,card_required,stock,price_usd,tier2_usd,tier3_usd,warranty_days`)
+- **Live JSON Catalog**: `GET https://api.instantcore.store/catalog` (`?include_assisted=1&no_card_only=1`)
+- **OpenAPI 3.1 Spec**: `GET https://api.instantcore.store/openapi.json`
+- **PerfectPanel / SMM v2**: `POST https://api.instantcore.store/api/v2` (default `Package` mode; supports `?rate_scale=1000&no_card_only=1` and read-only `key=ic_demo_readonly&action=services`)
+- **Bot-T.com Webhook**: `POST https://api.instantcore.store/v1/bott/webhook`
+- **SellAuth / SellApp Plain-Text**: `POST https://api.instantcore.store/v1/dynamic/plain`
+
+## Pre-Publish Identity Check (Maintainers)
+
+Before committing or publishing a new release, verify that your local Git author identity uses a clean project identity (such as `InstantCore <hello@instantcore.store>`) rather than a personal global config:
+
+```bash
+npm run verify:identity
+```
+
+`npm run prepublishOnly` executes both `npm run check` and `npm run verify:identity` automatically.
+
+## License
+
+MIT

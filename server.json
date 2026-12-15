@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "store.instantcore/wholesale-marketplace",
   "title": "InstantCore Wholesale & Volume Catalog",
-  "description": "800+ digital subscriptions & APIs. 0%-fee multi-chain USDT & USDC across 4 EVM chains.",
+  "description": "760+ digital plans across 150+ brands. 7 0%-fee multi-chain USDT & USDC rails (Polygon, Arbitrum, Base, BNB Chain) with 7 MCP tools.",
   "version": "1.0.2",
   "websiteUrl": "https://instantcore.store/developers/",
   "repository": {
@@ -26,11 +26,21 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional API key (ic_test_ sandbox or ic_live_ funded) for balance, volume orders, and order status. Read-only discovery tools require no authentication.",
+          "description": "Optional API key (ic_test_ sandbox or ic_live_ funded) for get_account_balance, place_wholesale_order, and get_order_status. Read-only discovery and quoting tools (search_catalog, get_brand_hub, compare_usdt_savings, get_quote_and_checkout) require no authentication.",
           "isRequired": false,
           "isSecret": true
         }
       ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@instantcore/mcp",
+      "version": "1.0.2",
+      "transport": {
+        "type": "stdio"
+      }
     }
   ]
 }
