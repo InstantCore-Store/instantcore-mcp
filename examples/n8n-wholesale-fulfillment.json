@@ -1,0 +1,238 @@
+{
+  "name": "InstantCore Volume & Partner API - Automated Fulfillment Starter",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ic-trigger-manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-base-url",
+              "name": "api_base_url",
+              "value": "https://api.instantcore.store",
+              "type": "string"
+            },
+            {
+              "id": "cfg-api-key",
+              "name": "api_key",
+              "value": "={{ $env.INSTANTCORE_API_KEY || 'ic_test_replace_with_your_sandbox_key' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-sku",
+              "name": "target_sku",
+              "value": "chatgpt-plus-1m",
+              "type": "string"
+            },
+            {
+              "id": "cfg-qty",
+              "name": "qty",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "cfg-idem",
+              "name": "idempotency_key",
+              "value": "={{ 'n8n-demo-' + $now.toMillis() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ic-set-config",
+      "name": "Set InstantCore Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api_base_url + '/catalog?no_card_only=1' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ic-fetch-catalog",
+      "name": "Fetch Live Catalog (GET /catalog)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Set InstantCore Config').item.json.api_base_url + '/api/v2?rate_scale=1000&no_card_only=1' }}",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "ic_demo_readonly"
+            },
+            {
+              "name": "action",
+              "value": "services"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ic-preview-apiv2",
+      "name": "Preview Panel Services (POST /api/v2)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Set InstantCore Config').item.json.api_base_url + '/order' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Set InstantCore Config').item.json.api_key }}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Set InstantCore Config').item.json.idempotency_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sku: $('Set InstantCore Config').item.json.target_sku, qty: $('Set InstantCore Config').item.json.qty }) }}",
+        "options": {}
+      },
+      "id": "ic-place-order",
+      "name": "Place Sandbox Order (POST /order)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Set InstantCore Config').item.json.api_base_url + '/order/' + ($json.order_id || $json.public_ref || '') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Set InstantCore Config').item.json.api_key }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ic-check-status",
+      "name": "Check Order Status (GET /order/{id})",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set InstantCore Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set InstantCore Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Live Catalog (GET /catalog)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Preview Panel Services (POST /api/v2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Live Catalog (GET /catalog)": {
+      "main": [
+        [
+          {
+            "node": "Place Sandbox Order (POST /order)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Place Sandbox Order (POST /order)": {
+      "main": [
+        [
+          {
+            "node": "Check Order Status (GET /order/{id})",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "notes": "Set INSTANTCORE_API_KEY to your free ic_test_ sandbox key from https://instantcore.store/developers/ (zero charges, $1,000 simulated T3 balance) before executing. Switch to ic_live_ funded via 7-rail 0%-fee USDT/USDC ($1+ Polygon default) for production."
+  }
+}
