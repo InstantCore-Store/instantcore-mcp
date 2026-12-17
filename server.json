@@ -2,23 +2,14 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "store.instantcore/wholesale-marketplace",
   "title": "InstantCore Wholesale & Volume Catalog",
-  "description": "760+ digital plans across 150+ brands. 7 0%-fee multi-chain USDT & USDC rails (Polygon, Arbitrum, Base, BNB Chain) with 7 MCP tools.",
+  "description": "Digital subscriptions & APIs. 0%-fee multi-chain USDT & USDC across 7 EVM rails (4 chains).",
   "version": "1.0.2",
-  "websiteUrl": "https://instantcore.store/developers/",
+  "websiteUrl": "https://instantcore.store/",
   "repository": {
     "url": "https://github.com/InstantCore-Store/instantcore-mcp",
     "source": "github",
     "id": "1495640014"
   },
-  "icons": [
-    {
-      "src": "https://instantcore.store/assets/brand/avatar.png",
-      "mimeType": "image/png",
-      "sizes": [
-        "1024x1024"
-      ]
-    }
-  ],
   "remotes": [
     {
       "type": "streamable-http",
@@ -31,16 +22,6 @@
           "isSecret": true
         }
       ]
-    }
-  ],
-  "packages": [
-    {
-      "registryType": "npm",
-      "identifier": "@instantcore/mcp",
-      "version": "1.0.2",
-      "transport": {
-        "type": "stdio"
-      }
     }
   ]
 }

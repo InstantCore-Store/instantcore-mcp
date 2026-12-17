@@ -1,18 +1,20 @@
-# @instantcore/mcp
+# InstantCore MCP Server (`store.instantcore/wholesale-marketplace`)
 
 [![Glama TDQS: A](https://img.shields.io/badge/Glama_TDQS-A_(100%25)-22c55e?style=flat-square)](https://glama.ai/mcp/servers/InstantCore-Store/instantcore-mcp)
 [![SealKeeper Bronze](https://img.shields.io/badge/SealKeeper-Bronze_(5%2F5)-cd7f32?style=flat-square)](https://instantcore.store/.well-known/mcp/server-card.json)
 [![MCP Protocol](https://img.shields.io/badge/MCP-Streamable_HTTP_%2B_stdio-3b82f6?style=flat-square)](https://api.instantcore.store/mcp)
 [![Settlement](https://img.shields.io/badge/Settlement-7_Rails_0%25_USDT%2FUSDC-10b981?style=flat-square)](https://instantcore.store/developers/)
 
-Model Context Protocol (MCP) server and zero-dependency Node 18+ stdio bridge for the **InstantCore** Volume & Partner API (`https://api.instantcore.store/mcp`), providing live access to **760+ digital plans across 150+ brands** (AI, developer tools, cloud, creator suites, VPNs, and digital vouchers).
+**MCP Server v1.0.2 (protocol `2026-07-28`)** and zero-dependency Node 18+ stdio bridge for the **InstantCore** Volume & Partner API (`https://api.instantcore.store/mcp`), providing live access to **760+ digital plans across 150+ brands** (AI, developer tools, cloud, creator suites, VPNs, and digital vouchers).
 
-- **Remote Streamable HTTP Endpoint**: `https://api.instantcore.store/mcp`
-- **MCP Registry Identifier**: `store.instantcore/wholesale-marketplace`
+- **Primary Zero-Install Remote Streamable HTTP (MCP `2026-07-28`)**: `https://api.instantcore.store/mcp` (`"url": "https://api.instantcore.store/mcp"`)
+- **Optional Local Stdio Bridge from GitHub**: `npx -y github:InstantCore-Store/instantcore-mcp` (or `git clone https://github.com/InstantCore-Store/instantcore-mcp.git && node ./bin/cli.js`)
+- **MCP Registry Identifier**: `store.instantcore/wholesale-marketplace` (`MCP Server v1.0.2`, protocol `2026-07-28`)
 - **MCP Discovery & Server Card**: `https://instantcore.store/.well-known/mcp.json` | `https://instantcore.store/.well-known/mcp/server-card.json`
+- **Universal Commerce Protocol (v2026-08-25)**: `https://instantcore.store/.well-known/ucp`
 - **Live Public CSV Price Sheet**: `GET https://api.instantcore.store/catalog.csv` (RFC-4180 CSV, no auth required)
-- **OpenAPI 3.1 Specification**: `https://api.instantcore.store/openapi.json` (also `https://instantcore.store/openapi.json`)
-- **Developers & Free Sandbox Keys (`ic_test_`)**: https://instantcore.store/developers/
+- **OpenAPI 3.1 Spec (v5.1.0)**: `https://instantcore.store/openapi.json` (also `https://api.instantcore.store/openapi.json`)
+- **Storefront & Free Sandbox Keys (`ic_test_`)**: https://instantcore.store/ | https://instantcore.store/developers/
 - **Settlement (7 0%-Fee Stablecoin Rails)**: Polygon (default, USDT & USDC), Arbitrum (USDT & USDC), Base (USDC), and BNB Chain BEP-20 (USDT & USDC). Test top-ups start at `$1+` (`POST /v1/b2b/topup`, `polygon_usdt` default; live CEX minimums: Bybit/KuCoin/MEXC `$1`, Binance `$3` Polygon / `$5` BSC, Bitget `$5` BSC, Coinbase `$0.01` Base USDC). Volume tiers: Tier 1 Retail (`$0+`), Tier 2 VIP (`$25+`), Tier 3 Wholesale (`$100+`).
 
 ## Available MCP Tools (7)
@@ -60,20 +62,41 @@ claude mcp add --transport http instantcore https://api.instantcore.store/mcp \
 
 ### 3. Claude Desktop (`claude_desktop_config.json`)
 
-Use the zero-dependency `npx @instantcore/mcp` stdio bridge (Node 18+):
+**Primary Zero-Install Remote Streamable HTTP (MCP `2026-07-28`)** (`"url": "https://api.instantcore.store/mcp"`):
+
+```json
+{
+  "mcpServers": {
+    "instantcore": {
+      "url": "https://api.instantcore.store/mcp",
+      "headers": {
+        "X-API-Key": "ic_test_your_sandbox_key_here"
+      }
+    }
+  }
+}
+```
+
+**Optional Local Stdio Bridge from GitHub** (Node 18+):
 
 ```json
 {
   "mcpServers": {
     "instantcore": {
       "command": "npx",
-      "args": ["-y", "@instantcore/mcp"],
+      "args": ["-y", "github:InstantCore-Store/instantcore-mcp"],
       "env": {
         "INSTANTCORE_API_KEY": "ic_test_your_sandbox_key_here"
       }
     }
   }
 }
+```
+
+Or run directly from a local clone:
+
+```bash
+git clone https://github.com/InstantCore-Store/instantcore-mcp.git && node ./bin/cli.js
 ```
 
 ### 4. Windsurf (`~/.codeium/windsurf/mcp_config.json`)
@@ -139,9 +162,11 @@ All `ic_test_` calls return simulated Tier 3 balances (`$1,000.00`) and test cre
 
 ## REST, CSV, Panel & Webhook Endpoints
 
+- **MCP Server v1.0.2 (protocol `2026-07-28`)**: `POST https://api.instantcore.store/mcp` (`"url": "https://api.instantcore.store/mcp"`)
+- **Universal Commerce Protocol (`v2026-08-25`)**: `GET https://instantcore.store/.well-known/ucp`
 - **Live CSV Feed**: `GET https://api.instantcore.store/catalog.csv` (no auth; columns: `sku,service_id,title,brand,category,delivery_mode,card_required,stock,price_usd,tier2_usd,tier3_usd,warranty_days`)
 - **Live JSON Catalog**: `GET https://api.instantcore.store/catalog` (`?include_assisted=1&no_card_only=1`)
-- **OpenAPI 3.1 Spec**: `GET https://api.instantcore.store/openapi.json`
+- **OpenAPI 3.1 Spec (`v5.1.0`)**: `GET https://instantcore.store/openapi.json` (direct: `GET https://api.instantcore.store/openapi.json`)
 - **PerfectPanel / SMM v2**: `POST https://api.instantcore.store/api/v2` (default `Package` mode; supports `?rate_scale=1000&no_card_only=1` and read-only `key=ic_demo_readonly&action=services`)
 - **Bot-T.com Webhook**: `POST https://api.instantcore.store/v1/bott/webhook`
 - **SellAuth / SellApp Plain-Text**: `POST https://api.instantcore.store/v1/dynamic/plain`

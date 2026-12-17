@@ -1,7 +1,7 @@
 {
   "name": "@instantcore/mcp",
   "version": "1.0.2",
-  "description": "Zero-dependency MCP stdio bridge for the InstantCore Streamable HTTP Volume & Partner digital goods catalog server (760+ plans, 7 tools, 7 0%-fee USDT/USDC rails).",
+  "description": "Digital subscriptions & APIs MCP bridge for InstantCore Store (0%-fee USDT & USDC across 7 EVM rails).",
   "mcpName": "store.instantcore/wholesale-marketplace",
   "license": "MIT",
   "homepage": "https://instantcore.store/developers/",
