@@ -121,7 +121,7 @@
     },
     {
       "name": "get_brand_hub",
-      "description": "Fetch a specific InstantCore brand hub (e.g. \"openai_chatgpt\", \"canva\", \"spotify\", \"google_gemini\", \"nordvpn\") with all active in-stock SKUs, tiered 0%-fee multi-chain USDT & USDC prices, delivery types, and checkout URLs.",
+      "description": "Fetch a specific InstantCore brand hub (e.g. \"openai_chatgpt\", \"capcut\", \"spotify\", \"google_gemini\", \"nordvpn\") with all active in-stock SKUs, tiered 0%-fee multi-chain USDT & USDC prices, delivery types, and checkout URLs.",
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
