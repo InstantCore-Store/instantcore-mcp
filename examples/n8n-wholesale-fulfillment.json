@@ -3,66 +3,66 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## InstantCore Automated Fulfillment Starter\n\n**What this template does:**\n1. Fetches the live no-card catalog (`GET /catalog?no_card_only=1`) and previews panel services (`POST /api/v2`) using the public `ic_demo_readonly` key.\n2. Filters for your `target_sku` (`chatgpt-plus-1m`) and verifies `fulfillment_ready` + available stock before submitting an order.\n3. Places an idempotent order (`POST /order`) and cleanly branches between `200`/`202` fulfillment tracking, `402 INSUFFICIENT_BALANCE` top-up alerts, and other API errors.\n\n**Quick Setup (2 Steps):**\n1. Create a free sandbox key (`ic_test_...`, `$1,000` simulated T3 balance, zero spend) or production key (`ic_live_...`) at `https://instantcore.store/developers/`.\n2. In n8n, create a **Generic Header Auth (`httpHeaderAuth`)** credential with Header Name `X-API-Key` and Value set to your key (or use `Authorization: Bearer <key>`), then attach it to **Place Order** and **Check Order Status**.\n\n*Security note:* Never hardcode live keys in expressions. `ic_demo_readonly` is read-only for `POST /api/v2` catalog previews only.",
-        "height": 360,
-        "width": 580,
-        "color": 5
-      },
-      "id": "ic-note-overview",
-      "name": "Sticky Note - Setup & Credentials",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        140,
-        -260
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 0%-Fee Multi-Chain Top-Ups & Wholesale Tiers\n\n**Funding (`$1.00+`, `0%` Platform Fee):**\n- Top up via `https://instantcore.store/developers/` or `POST /v1/b2b/topup`.\n- **7 stablecoin rails:** Polygon (`polygon_usdt` default, `polygon_usdc`), Arbitrum (`arbitrum_usdt`, `arbitrum_usdc`), Base (`base_usdc`), and BNB Chain BEP-20 (`bsc_usdt`, `bsc_usdc`).\n\n**Automatic Cumulative Wholesale Tiers:**\n- **Tier 1 (Retail):** `$0.00+` cumulative spend\n- **Tier 1.5 (Partner Starter):** `$4.90+` cumulative spend\n- **Tier 2 (VIP):** `$24.75+` cumulative spend\n- **Tier 3 (Wholesale):** `$99.00+` cumulative spend\n\n*Sandbox mode:* Keys prefixed with `ic_test_` simulate **Tier 3 Wholesale** pricing against a `$1,000.00` virtual balance with zero real charges.",
-        "height": 360,
-        "width": 580,
+        "content": "## InstantCore Automated Fulfillment Starter\n\n### Who is this for\nDevelopers, automation builders, and digital storefronts that need programmatic fulfillment for software subscriptions and API credits using 0%-fee multi-chain USDT or USDC settlements (Polygon, Arbitrum, Base, and BNB Chain).\n\n### How it works\n1. Reads your target SKU and quantity from **Set Order Config**.\n2. Queries the live InstantCore catalog (`GET /catalog?no_card_only=1`) and panel feed (`POST /api/v2`) to verify stock and fulfillment readiness.\n3. Submits an idempotent order (`POST /order`) using your **InstantCore API Key** header credential.\n4. Routes `200`/`202` responses to **Check Order Status**, formats actionable `402` top-up instructions when balance is low, and summarizes any other API error cleanly.\n\n### Setup\n1. Mint a free sandbox key (`ic_test_...`, `$1,000` virtual balance, zero spend) or production key (`ic_live_...`) at `https://instantcore.store/developers/`.\n2. Create an n8n **Header Auth** credential named **InstantCore API Key** with Header Name `X-API-Key` and your key as the value, then attach it to **Preview Panel Services**, **Place Order**, and **Check Order Status**.\n3. Edit `target_sku` and `quantity` inside **Set Order Config** and run the workflow.",
+        "height": 600,
+        "width": 480,
         "color": 4
       },
-      "id": "ic-note-pricing",
-      "name": "Sticky Note - 0%-Fee Top-Up & Volume Tiers",
+      "id": "ic-note-overview",
+      "name": "Sticky Note - Workflow Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        760,
-        -260
+        40,
+        -140
       ]
     },
     {
       "parameters": {
-        "content": "### Stage 1: Live Catalog Discovery & Stock Pre-Check\nQueries `GET /catalog?no_card_only=1`, isolates `target_sku`, checks `fulfillment_ready` and `stock >= qty`, and short-circuits cleanly if out of stock.",
-        "height": 340,
-        "width": 820,
+        "content": "### 1. Trigger & Order Config\nStart manually or swap in a webhook trigger, then edit `target_sku` and `quantity` inside **Set Order Config**. No environment variables are required.",
+        "height": 180,
+        "width": 480,
         "color": 7
       },
-      "id": "ic-note-catalog",
-      "name": "Sticky Note - Catalog & Stock Check",
+      "id": "ic-note-step1",
+      "name": "Sticky Note - 1. Configure Order",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        660,
-        140
+        580,
+        -140
       ]
     },
     {
       "parameters": {
-        "content": "### Stage 2: Idempotent Order Execution & 402 Balance Routing\nUses n8n Header Auth (`X-API-Key`) + `Idempotency-Key` with `neverError: true` so `200`/`202` routes to status polling while `402 INSUFFICIENT_BALANCE` produces an actionable top-up payload.",
-        "height": 560,
-        "width": 1040,
-        "color": 3
+        "content": "### 2. Catalog Discovery & Stock Gate\nFetch live availability from `GET /catalog`, preview panel rates via `POST /api/v2`, and verify `fulfillment_ready` stock before ordering. Unavailable SKUs exit with in-stock alternatives.",
+        "height": 180,
+        "width": 740,
+        "color": 7
       },
-      "id": "ic-note-order",
-      "name": "Sticky Note - Order Execution & 402 Handling",
+      "id": "ic-note-step2",
+      "name": "Sticky Note - 2. Catalog & Stock Check",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1520,
-        140
+        1120,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Idempotent Order & Balance Routing\nSubmit `POST /order` with an `Idempotency-Key` and `neverError: true`. Accepted orders (`200`/`202`) fetch fulfillment status, while `402` responses return `0%`-fee top-up details.",
+        "height": 180,
+        "width": 1020,
+        "color": 7
+      },
+      "id": "ic-note-step3",
+      "name": "Sticky Note - 3. Execute Order & Route Status",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        -140
       ]
     },
     {
@@ -72,8 +72,8 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        180,
-        320
+        620,
+        140
       ]
     },
     {
@@ -94,7 +94,7 @@
             },
             {
               "id": "cfg-qty",
-              "name": "qty",
+              "name": "quantity",
               "value": 1,
               "type": "number"
             },
@@ -109,12 +109,12 @@
         "options": {}
       },
       "id": "ic-set-config",
-      "name": "Set InstantCore Config",
+      "name": "Set Order Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        420,
-        320
+        860,
+        140
       ]
     },
     {
@@ -133,25 +133,25 @@
         "options": {}
       },
       "id": "ic-fetch-catalog",
-      "name": "Fetch Live Catalog (GET /catalog)",
+      "name": "Fetch Live Catalog",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
-        300
+        1160,
+        140
       ]
     },
     {
       "parameters": {
-        "jsCode": "const cfg = $('Set InstantCore Config').first().json;\nconst payload = $input.first().json || {};\nconst catalog = Array.isArray(payload.catalog)\n  ? payload.catalog\n  : Array.isArray(payload)\n    ? payload\n    : [];\n\nconst targetSku = String(cfg.target_sku || 'chatgpt-plus-1m').trim();\nconst targetLower = targetSku.toLowerCase();\nconst requestedQty = Math.max(1, Number(cfg.qty || 1));\n\nconst match = catalog.find(\n  (item) => item && String(item.sku || item.id || '').trim().toLowerCase() === targetLower\n);\n\nconst availableStock = Number(match?.stock ?? 0);\nconst fulfillmentReady = Boolean(match && match.fulfillment_ready !== false);\nconst inStock = Boolean(match && fulfillmentReady && availableStock >= requestedQty);\nconst unitPriceUsd = Number(\n  match?.your_unit_price_usd ?? match?.retail_price_usd ?? 0\n);\n\nconst alternatives = catalog\n  .filter(\n    (item) =>\n      item &&\n      item.fulfillment_ready !== false &&\n      Number(item.stock ?? 0) >= requestedQty &&\n      String(item.sku || item.id || '').toLowerCase() !== targetLower\n  )\n  .slice(0, 3)\n  .map((item) => ({\n    sku: item.sku || item.id,\n    title: item.title,\n    stock: Number(item.stock ?? 0),\n    retail_price_usd: item.retail_price_usd ?? null,\n    wholesale_tier3_price_usd: item.wholesale_tier3_price_usd ?? null,\n  }));\n\nreturn [\n  {\n    json: {\n      target_sku: targetSku,\n      qty: requestedQty,\n      found: Boolean(match),\n      in_stock: inStock,\n      fulfillment_ready: fulfillmentReady,\n      available_stock: availableStock,\n      title: match?.title || null,\n      delivery_speed: match?.delivery_speed || null,\n      unit_price_usd: unitPriceUsd > 0 ? unitPriceUsd : null,\n      estimated_total_usd: unitPriceUsd > 0 ? Number((unitPriceUsd * requestedQty).toFixed(2)) : null,\n      tier_prices_usd: match\n        ? {\n            tier1_retail: match.retail_price_usd ?? null,\n            tier1_5_partner_starter: match.partner_starter_tier1_5_price_usd ?? null,\n            tier2_vip: match.vip_tier2_price_usd ?? null,\n            tier3_wholesale: match.wholesale_tier3_price_usd ?? null,\n          }\n        : null,\n      catalog_count: catalog.length,\n      alternatives,\n    },\n  },\n];"
+        "jsCode": "const cfg = $('Set Order Config').first().json;\nconst payload = $input.first().json || {};\nconst catalog = Array.isArray(payload.catalog)\n  ? payload.catalog\n  : Array.isArray(payload)\n    ? payload\n    : [];\n\nconst targetSku = String(cfg.target_sku || 'chatgpt-plus-1m').trim();\nconst targetLower = targetSku.toLowerCase();\nconst requestedQty = Math.max(1, Number(cfg.quantity || 1));\n\nconst match = catalog.find(\n  (item) => item && String(item.sku || item.id || '').trim().toLowerCase() === targetLower\n);\n\nconst availableStock = Number(match?.stock ?? 0);\nconst fulfillmentReady = Boolean(match && match.fulfillment_ready !== false);\nconst inStock = Boolean(match && fulfillmentReady && availableStock >= requestedQty);\nconst unitPriceUsd = Number(\n  match?.your_unit_price_usd ?? match?.retail_price_usd ?? 0\n);\n\nconst alternatives = catalog\n  .filter(\n    (item) =>\n      item &&\n      item.fulfillment_ready !== false &&\n      Number(item.stock ?? 0) >= requestedQty &&\n      String(item.sku || item.id || '').toLowerCase() !== targetLower\n  )\n  .slice(0, 3)\n  .map((item) => ({\n    sku: item.sku || item.id,\n    title: item.title,\n    stock: Number(item.stock ?? 0),\n    retail_price_usd: item.retail_price_usd ?? null,\n    wholesale_tier3_price_usd: item.wholesale_tier3_price_usd ?? null,\n  }));\n\nreturn [\n  {\n    json: {\n      target_sku: targetSku,\n      quantity: requestedQty,\n      found: Boolean(match),\n      in_stock: inStock,\n      fulfillment_ready: fulfillmentReady,\n      available_stock: availableStock,\n      title: match?.title || null,\n      delivery_speed: match?.delivery_speed || null,\n      unit_price_usd: unitPriceUsd > 0 ? unitPriceUsd : null,\n      estimated_total_usd: unitPriceUsd > 0 ? Number((unitPriceUsd * requestedQty).toFixed(2)) : null,\n      tier_prices_usd: match\n        ? {\n            tier1_retail: match.retail_price_usd ?? null,\n            tier1_5_partner_starter: match.partner_starter_tier1_5_price_usd ?? null,\n            tier2_vip: match.vip_tier2_price_usd ?? null,\n            tier3_wholesale: match.wholesale_tier3_price_usd ?? null,\n          }\n        : null,\n      catalog_count: catalog.length,\n      alternatives,\n    },\n  },\n];"
       },
       "id": "ic-filter-sku",
       "name": "Filter Target SKU & Stock",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        980,
-        300
+        1400,
+        140
       ]
     },
     {
@@ -184,8 +184,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1240,
-        300
+        1640,
+        140
       ]
     },
     {
@@ -212,14 +212,14 @@
             },
             {
               "id": "oos-qty",
-              "name": "requested_qty",
-              "value": "={{ $json.qty }}",
+              "name": "requested_quantity",
+              "value": "={{ $json.quantity }}",
               "type": "number"
             },
             {
               "id": "oos-msg",
               "name": "message",
-              "value": "={{ 'Target SKU ' + $json.target_sku + ' is currently unavailable or below requested quantity (' + $json.available_stock + ' < ' + $json.qty + '). Review suggested in-stock alternatives.' }}",
+              "value": "={{ 'Target SKU ' + $json.target_sku + ' is currently unavailable or below requested quantity (' + $json.available_stock + ' < ' + $json.quantity + '). Review suggested in-stock alternatives.' }}",
               "type": "string"
             },
             {
@@ -237,22 +237,29 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1240,
-        540
+        1640,
+        380
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Set InstantCore Config').first().json.api_base_url + '/api/v2?rate_scale=1000&no_card_only=1' }}",
+        "url": "={{ $('Set Order Config').first().json.api_base_url + '/api/v2?no_card_only=1' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
         "sendBody": true,
         "contentType": "form-urlencoded",
         "bodyParameters": {
           "parameters": [
-            {
-              "name": "key",
-              "value": "ic_demo_readonly"
-            },
             {
               "name": "action",
               "value": "services"
@@ -262,18 +269,24 @@
         "options": {}
       },
       "id": "ic-preview-apiv2",
-      "name": "Preview Panel Services (POST /api/v2)",
+      "name": "Preview Panel Services",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        720,
-        540
-      ]
+        1160,
+        380
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "InstantCore API Key"
+        }
+      }
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Set InstantCore Config').first().json.api_base_url + '/order' }}",
+        "url": "={{ $('Set Order Config').first().json.api_base_url + '/order' }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -281,7 +294,7 @@
           "parameters": [
             {
               "name": "Idempotency-Key",
-              "value": "={{ $('Set InstantCore Config').first().json.idempotency_key }}"
+              "value": "={{ $('Set Order Config').first().json.idempotency_key }}"
             },
             {
               "name": "Accept",
@@ -291,7 +304,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ sku: $json.target_sku, qty: $json.qty }) }}",
+        "jsonBody": "={{ JSON.stringify({ sku: $json.target_sku, qty: $json.quantity }) }}",
         "options": {
           "response": {
             "response": {
@@ -302,17 +315,17 @@
         }
       },
       "id": "ic-place-order",
-      "name": "Place Order (POST /order)",
+      "name": "Place Order",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1580,
-        300
+        1960,
+        140
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "REPLACE_WITH_INSTANTCORE_HEADER_AUTH_CREDENTIAL_ID",
-          "name": "InstantCore API Key (X-API-Key)"
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "InstantCore API Key"
         }
       }
     },
@@ -346,14 +359,14 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1840,
-        300
+        2200,
+        140
       ]
     },
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $('Set InstantCore Config').first().json.api_base_url + '/order/' + ($json.body?.order_id || $json.body?.public_ref || $json.order_id || $json.public_ref || '') }}",
+        "url": "={{ $('Set Order Config').first().json.api_base_url + '/order/' + ($json.body?.order_id || $json.body?.public_ref || $json.order_id || $json.public_ref || '') }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -368,17 +381,17 @@
         "options": {}
       },
       "id": "ic-check-status",
-      "name": "Check Order Status (GET /order/{id})",
+      "name": "Check Order Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2120,
-        260
+        2460,
+        120
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "REPLACE_WITH_INSTANTCORE_HEADER_AUTH_CREDENTIAL_ID",
-          "name": "InstantCore API Key (X-API-Key)"
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "InstantCore API Key"
         }
       }
     },
@@ -412,8 +425,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2120,
-        460
+        2460,
+        340
       ]
     },
     {
@@ -477,8 +490,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2380,
-        400
+        2720,
+        260
       ]
     },
     {
@@ -518,8 +531,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2380,
-        580
+        2720,
+        480
       ]
     }
   ],
@@ -528,30 +541,30 @@
       "main": [
         [
           {
-            "node": "Set InstantCore Config",
+            "node": "Set Order Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set InstantCore Config": {
+    "Set Order Config": {
       "main": [
         [
           {
-            "node": "Fetch Live Catalog (GET /catalog)",
+            "node": "Fetch Live Catalog",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Preview Panel Services (POST /api/v2)",
+            "node": "Preview Panel Services",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch Live Catalog (GET /catalog)": {
+    "Fetch Live Catalog": {
       "main": [
         [
           {
@@ -577,7 +590,7 @@
       "main": [
         [
           {
-            "node": "Place Order (POST /order)",
+            "node": "Place Order",
             "type": "main",
             "index": 0
           }
@@ -591,7 +604,7 @@
         ]
       ]
     },
-    "Place Order (POST /order)": {
+    "Place Order": {
       "main": [
         [
           {
@@ -606,7 +619,7 @@
       "main": [
         [
           {
-            "node": "Check Order Status (GET /order/{id})",
+            "node": "Check Order Status",
             "type": "main",
             "index": 0
           }
@@ -645,6 +658,6 @@
   },
   "meta": {
     "templateCredsSetupCompleted": false,
-    "notes": "Configure an n8n Generic Header Auth (httpHeaderAuth) credential with Header Name X-API-Key using your free ic_test_ sandbox key from https://instantcore.store/developers/ (zero charges, $1,000 simulated T3 balance). Switch to a funded ic_live_ key ($1+ 0%-fee 7-rail USDT/USDC top-up; T1.5 $4.90 / T2 $24.75 / T3 $99.00) for production."
+    "notes": "Configure an n8n Header Auth (httpHeaderAuth) credential named InstantCore API Key with Header Name X-API-Key using your free ic_test_ sandbox key from https://instantcore.store/developers/ (zero charges, $1,000 virtual balance). Switch to a funded ic_live_ key ($1+ 0%-fee 7-rail USDT/USDC top-up; T1.5 $4.90 / T2 $24.75 / T3 $99.00) for production."
   }
 }
