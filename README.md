@@ -22,7 +22,7 @@
 | Tool | Auth Required | Description |
 | --- | --- | --- |
 | `search_catalog` | Optional (Public) | Search 760+ live in-stock SKUs across 150+ brands by keyword, category, `instant_only`, `no_card_only`, or `max_price_usd`. |
-| `get_brand_hub` | Optional (Public) | Inspect a brand hub (e.g. `openai_chatgpt`, `canva`, `spotify`, `google_gemini`, `nordvpn`) with all active SKUs, delivery formats, and tiered USDT/USDC pricing. |
+| `get_brand_hub` | Optional (Public) | Inspect a brand hub (e.g. `openai_chatgpt`, `capcut`, `spotify`, `google_gemini`, `nordvpn`) with all active SKUs, delivery formats, and tiered USDT/USDC pricing. |
 | `compare_usdt_savings` | Optional (Public) | Compare InstantCore 0%-fee multi-chain USDT & USDC prices across T1/T2/T3 tiers against reference US retail benchmarks. |
 | `get_quote_and_checkout` | Optional (Public) | Get an exact live quote across T1/T2/T3 tiers for any SKU and quantity (`1..20`), upfront prerequisites, 7-rail Web3/CEX checkout links, and ready-to-call `place_wholesale_order` arguments. |
 | `get_account_balance` | Yes (`X-API-Key` / Bearer / `api_key`) | Check unified USD wallet balance (funded via 7-rail USDT & USDC) and active volume tier (or `$1,000.00` simulated T3 balance with `ic_test_`). |
