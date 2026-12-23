@@ -59,4 +59,4 @@ Try these prompts immediately in the Custom GPT **Preview** pane:
 
 When ready for production orders:
 1. Replace your Action API key with your `ic_live_...` key.
-2. Fund your unified USD balance with `$1+` via **Polygon USDT/USDC** (recommended), **Arbitrum USDT/USDC**, **Base USDC**, or **BNB Chain BEP-20 USDT/USDC** at `https://instantcore.store/developers/` (0% deposit fee; automatic Tier 2 VIP at `$25+` and Tier 3 Wholesale at `$100+`).
+2. Fund your unified USD balance with `$1+` via **Polygon USDT/USDC** (recommended), **Arbitrum USDT/USDC**, **Base USDC**, or **BNB Chain BEP-20 USDT/USDC** at `https://instantcore.store/developers/` (0% deposit fee; automatic Tier 1 Retail at `$0+`, Tier 1.5 Starter at `$4.90+`, Tier 2 VIP at `$24.75+`, and Tier 3 Wholesale at `$99+`).
