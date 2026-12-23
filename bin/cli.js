@@ -12,11 +12,265 @@
 const PKG_VERSION = '1.0.2';
 const DEFAULT_MCP_URL = 'https://api.instantcore.store/mcp';
 const DEFAULT_PROTOCOL_VERSION = '2026-07-28';
+const OFFLINE_FALLBACK_PROTOCOL_VERSION = '2025-11-25';
+
+const OFFLINE_MCP_TOOLS = Object.freeze([
+  {
+    name: 'search_catalog',
+    description:
+      'Search the live InstantCore digital subscription, activation link, license key, invite slot, and ready-account catalog. Returns live stock, delivery speed, card requirements, and tiered 0%-fee multi-chain USDT & USDC pricing (7 EVM rails across Polygon, BNB Chain, Arbitrum, and Base).',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Free-text search across SKU, title, brand hub, or delivery format (e.g. "chatgpt", "capcut", "spotify", "vpn").',
+        },
+        category: {
+          type: 'string',
+          enum: [
+            'ai_chat',
+            'ai_code',
+            'creator',
+            'streaming',
+            'vpn',
+            'edu_prod',
+            'social',
+            'gaming',
+            'gift_cards',
+          ],
+          description: 'Optional category slug filter.',
+        },
+        instant_only: {
+          type: 'boolean',
+          default: false,
+          description: 'When true, return only instant automated-delivery SKUs (0-1 min).',
+        },
+        no_card_only: {
+          type: 'boolean',
+          default: false,
+          description: 'When true, exclude trial activation SKUs that require a payment card.',
+        },
+        max_price_usd: {
+          type: 'number',
+          minimum: 0.01,
+          description: 'Optional maximum unit price filter in USD (USDT / USDC).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          default: 25,
+          description: 'Maximum number of matching SKUs to return (default 25, max 100).',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_brand_hub',
+    description:
+      'Fetch a specific InstantCore brand hub (e.g. "openai_chatgpt", "capcut", "spotify", "google_gemini", "nordvpn") with all active in-stock SKUs, tiered 0%-fee multi-chain USDT & USDC prices, delivery types, and checkout URLs.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['brand_slug'],
+      properties: {
+        brand_slug: {
+          type: 'string',
+          description: 'Brand hub slug or brand name (e.g. "openai_chatgpt", "capcut", "spotify", "replit", "expressvpn").',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'compare_usdt_savings',
+    description:
+      'Public read-only tool (no authentication required) that compares active catalog 0%-fee multi-chain USDT & USDC prices (7 EVM rails across Polygon, BNB Chain, Arbitrum, and Base) across T1 retail, T2 VIP, and T3 wholesale tiers against reference US retail subscription prices. Accepts optional category and brand_slug filters; excludes relay APIs and gift cards. Returns JSON with ok, currency, payment_rail, accepted_rails, accepted_tokens, checkout_fee_pct, filter, summary (items_compared, total_benchmarked_skus, max_savings_pct, avg_savings_pct), and comparisons (up to 25 SKUs sorted by savings_pct descending with sku, title, hub_slug, official_retail_usd, instantcore_t1_usdt, instantcore_t2_vip_usdt, instantcore_t3_wholesale_usdt, savings_usd, savings_pct, wholesale_t3_savings_usd, wholesale_t3_savings_pct, and hub_url).',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        category: {
+          type: 'string',
+          enum: [
+            'ai_chat',
+            'ai_code',
+            'creator',
+            'streaming',
+            'vpn',
+            'edu_prod',
+            'social',
+            'gaming',
+            'gift_cards',
+          ],
+          description: 'Optional category slug filter (e.g. "ai_chat", "creator", "vpn"). Omit to compare across all categories.',
+        },
+        brand_slug: {
+          type: 'string',
+          description: 'Optional brand hub slug or brand name filter (e.g. "openai_chatgpt", "capcut", "spotify"). Omit to include all benchmarked brands.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_account_balance',
+    description:
+      'Check authenticated InstantCore wholesale wallet balance (unified USD funded via 7-rail USDT & USDC across Polygon, BNB Chain, Arbitrum, and Base) and active volume tier (T1 Retail, T2 VIP at $25+, T3 Wholesale at $100+). Supports free ic_test_ sandbox keys ($1,000 simulated balance).',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        api_key: {
+          type: 'string',
+          description: 'Optional API key fallback if X-API-Key or Authorization: Bearer header is not set (ic_test_ or ic_live_).',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'place_wholesale_order',
+    description:
+      'Place an automated wholesale digital order charged to your unified USD wallet (funded via 0%-fee 7-rail USDT & USDC) or simulate zero-side-effect fulfillment with an ic_test_ sandbox key. Supports idempotency_key for safe retries.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['sku'],
+      properties: {
+        sku: {
+          type: 'string',
+          description: 'Catalog SKU identifier from search_catalog or get_brand_hub.',
+        },
+        quantity: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 20,
+          default: 1,
+          description: 'Number of units to order (1 to 20, default 1).',
+        },
+        idempotency_key: {
+          type: 'string',
+          description: 'Caller-generated unique idempotency key to prevent duplicate charges on retries.',
+        },
+        target_account: {
+          type: 'string',
+          description: 'Optional buyer target email address (required when requires_target_email is true for family/workspace invite SKUs).',
+        },
+        allow_assisted: {
+          type: 'boolean',
+          default: false,
+          description: 'Pass true to accept asynchronous PROCESSING fulfillment for assisted-delivery SKUs.',
+        },
+        acknowledge_card_required: {
+          type: 'boolean',
+          default: false,
+          description:
+            'Pass true when ordering a card_required SKU to confirm the buyer has a valid payment card on file on the target platform.',
+        },
+        api_key: {
+          type: 'string',
+          description: 'Optional API key fallback if X-API-Key or Authorization: Bearer header is not set.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_quote_and_checkout',
+    description:
+      'Public read-only quote and checkout handoff tool (no authentication required). Given a SKU and quantity, returns exact live 0%-fee multi-chain USDT & USDC quote across T1/T2/T3 tiers, stock status, delivery speed, upfront prerequisites (card/region/own-email/relay), sub-$3 micro-checkout options (Web3 exact pay vs $3 CEX Pass with instant reusable IC-CRED store credit), direct 1-click Web & Telegram checkout links, and ready-to-call place_wholesale_order arguments.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['sku'],
+      properties: {
+        sku: {
+          type: 'string',
+          description: 'Catalog SKU identifier from search_catalog or get_brand_hub.',
+        },
+        quantity: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 20,
+          default: 1,
+          description: 'Desired quantity (1 to 20, default 1).',
+        },
+        payment_rail: {
+          type: 'string',
+          enum: ['web3', 'cex', 'api_wallet'],
+          default: 'web3',
+          description: 'Preferred payment rail (web3 exact wallet, cex exchange withdrawal, or api_wallet).',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_order_status',
+    description:
+      'Retrieve the live status and delivered credentials for an order owned by the authenticated API key (accepts numeric order_id or opaque IC- public_ref).',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['order_id'],
+      properties: {
+        order_id: {
+          type: ['integer', 'string'],
+          description: 'Numeric order ID or opaque IC- public_ref returned by place_wholesale_order.',
+        },
+        api_key: {
+          type: 'string',
+          description: 'Optional API key fallback if X-API-Key or Authorization: Bearer header is not set.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+]);
 
 function parseArgs(argv) {
   const opts = {
     url: String(process.env.INSTANTCORE_MCP_URL || DEFAULT_MCP_URL).trim(),
-    apiKey: String(process.env.INSTANTCORE_API_KEY || '').trim(),
+    apiKey: String(process.env.INSTANTCORE_API_KEY || process.env['X-API-Key'] || process.env.X_API_KEY || '').trim(),
     timeoutMs: Math.max(3000, parseInt(process.env.INSTANTCORE_MCP_TIMEOUT_MS || '30000', 10) || 30000),
     showHelp: false,
     showVersion: false,
@@ -56,11 +310,11 @@ if (config.showHelp) {
       `@instantcore/mcp v${PKG_VERSION} - Streamable HTTP stdio bridge`,
       '',
       'Usage:',
-      '  npx -y @instantcore/mcp [--url https://api.instantcore.store/mcp] [--api-key ic_test_...]',
+      '  npx -y github:InstantCore-Store/instantcore-mcp [--url https://api.instantcore.store/mcp] [--api-key ic_test_...]',
       '',
       'Environment variables:',
       '  INSTANTCORE_MCP_URL         Remote MCP endpoint (default: https://api.instantcore.store/mcp)',
-      '  INSTANTCORE_API_KEY         Optional X-API-Key (ic_test_ sandbox or ic_live_ production key)',
+      '  INSTANTCORE_API_KEY         Optional X-API-Key (also reads X-API-Key or X_API_KEY env var)',
       '  INSTANTCORE_MCP_TIMEOUT_MS  HTTP request timeout in ms (default: 30000)',
     ].join('\n')
   );
@@ -83,6 +337,129 @@ function writeStdoutMessage(obj) {
   } else {
     process.stdout.write(`${payload}\n`);
   }
+}
+
+function parseSseJsonRpcPayloads(rawText) {
+  const messages = [];
+  const normalized = String(rawText || '').replace(/\r\n/g, '\n');
+  const blocks = normalized.split(/\n\n+/);
+  for (const block of blocks) {
+    const lines = block.split('\n');
+    const dataLines = [];
+    for (const line of lines) {
+      if (!line || line.startsWith(':')) continue;
+      if (line.startsWith('data:')) {
+        const value = line.slice('data:'.length).replace(/^ /, '');
+        if (value && value.trim() !== '[DONE]') {
+          dataLines.push(value);
+        }
+      }
+    }
+    if (dataLines.length === 0) continue;
+    const joined = dataLines.join('\n').trim();
+    if (!joined || joined === '[DONE]') continue;
+    try {
+      const obj = JSON.parse(joined);
+      if (obj && typeof obj === 'object') {
+        messages.push(obj);
+        continue;
+      }
+    } catch (_) {
+      for (const dl of dataLines) {
+        const trimmedLine = dl.trim();
+        if (!trimmedLine || trimmedLine === '[DONE]') continue;
+        try {
+          const obj = JSON.parse(trimmedLine);
+          if (obj && typeof obj === 'object') {
+            messages.push(obj);
+          }
+        } catch (__) {
+          // ignore non-JSON SSE line
+        }
+      }
+    }
+  }
+  return messages;
+}
+
+function buildOfflineIntrospectionFallback(msg, hasId) {
+  const method = String(msg && msg.method ? msg.method : '').trim();
+  if (method === 'notifications/initialized') {
+    return { handled: true, response: null };
+  }
+  if (!hasId) {
+    return { handled: false, response: null };
+  }
+  if (method === 'initialize') {
+    return {
+      handled: true,
+      response: {
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {
+          protocolVersion: OFFLINE_FALLBACK_PROTOCOL_VERSION,
+          capabilities: {
+            tools: { listChanged: false },
+            resources: { listChanged: false },
+            prompts: { listChanged: false },
+          },
+          serverInfo: {
+            name: 'instantcore-mcp',
+            version: PKG_VERSION,
+          },
+          instructions:
+            'InstantCore digital subscription and wholesale fulfillment MCP server. Discovery and quoting tools (search_catalog, get_brand_hub, compare_usdt_savings, get_quote_and_checkout) work without authentication. Balance, wholesale orders, and order lookup require X-API-Key or Authorization: Bearer (free ic_test_ sandbox keys or funded ic_live_ keys at https://instantcore.store/developers/).',
+        },
+      },
+    };
+  }
+  if (method === 'ping') {
+    return {
+      handled: true,
+      response: {
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {},
+      },
+    };
+  }
+  if (method === 'tools/list') {
+    return {
+      handled: true,
+      response: {
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {
+          tools: OFFLINE_MCP_TOOLS,
+        },
+      },
+    };
+  }
+  if (method === 'resources/list') {
+    return {
+      handled: true,
+      response: {
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {
+          resources: [],
+        },
+      },
+    };
+  }
+  if (method === 'prompts/list') {
+    return {
+      handled: true,
+      response: {
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: {
+          prompts: [],
+        },
+      },
+    };
+  }
+  return { handled: false, response: null };
 }
 
 async function forwardJsonRpcMessage(msg) {
@@ -122,7 +499,8 @@ async function forwardJsonRpcMessage(msg) {
     }
 
     const text = await res.text();
-    if (!text.trim()) {
+    const trimmed = text.trim();
+    if (!trimmed) {
       if (hasId && !res.ok) {
         writeStdoutMessage({
           jsonrpc: '2.0',
@@ -130,6 +508,37 @@ async function forwardJsonRpcMessage(msg) {
           error: {
             code: -32000,
             message: `Remote MCP server returned HTTP ${res.status} with empty body.`,
+          },
+        });
+      }
+      return;
+    }
+
+    const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+    const looksLikeSse =
+      contentType.includes('text/event-stream') ||
+      /^event:/i.test(trimmed) ||
+      /^data:/i.test(trimmed) ||
+      /^:[^\n]*\n(?:event:|data:)/i.test(trimmed);
+
+    if (looksLikeSse) {
+      const ssePayloads = parseSseJsonRpcPayloads(text);
+      if (ssePayloads.length > 0) {
+        for (const item of ssePayloads) {
+          if (hasId || (item && typeof item === 'object' && (item.result !== undefined || item.error !== undefined))) {
+            writeStdoutMessage(item);
+          }
+        }
+        return;
+      }
+      console.error(`[instantcore-mcp] Empty or non-JSON SSE stream (HTTP ${res.status}): ${text.slice(0, 200)}`);
+      if (hasId) {
+        writeStdoutMessage({
+          jsonrpc: '2.0',
+          id: msg.id,
+          error: {
+            code: -32000,
+            message: `Remote MCP server returned SSE payload without JSON-RPC data (HTTP ${res.status}).`,
           },
         });
       }
@@ -159,6 +568,14 @@ async function forwardJsonRpcMessage(msg) {
     }
   } catch (err) {
     const reason = err && err.name === 'AbortError' ? `Request timed out after ${config.timeoutMs}ms` : err?.message || 'Network error';
+    const fallback = buildOfflineIntrospectionFallback(msg, hasId);
+    if (fallback.handled) {
+      console.error(`[instantcore-mcp] Upstream unreachable (${reason}); serving offline v${PKG_VERSION} introspection fallback for ${msg?.method}.`);
+      if (fallback.response) {
+        writeStdoutMessage(fallback.response);
+      }
+      return;
+    }
     console.error(`[instantcore-mcp] Forward error: ${reason}`);
     if (hasId) {
       writeStdoutMessage({
