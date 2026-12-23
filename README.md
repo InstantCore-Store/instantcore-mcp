@@ -1,6 +1,6 @@
 # InstantCore MCP Server (`store.instantcore/wholesale-marketplace`)
 
-[![Glama TDQS: A](https://img.shields.io/badge/Glama_TDQS-A_(100%25)-22c55e?style=flat-square)](https://glama.ai/mcp/servers/InstantCore-Store/instantcore-mcp)
+[![Glama MCP Score](https://glama.ai/mcp/servers/InstantCore-Store/instantcore-mcp/badges/score.svg)](https://glama.ai/mcp/servers/InstantCore-Store/instantcore-mcp)
 [![SealKeeper Bronze](https://img.shields.io/badge/SealKeeper-Bronze_(5%2F5)-cd7f32?style=flat-square)](https://instantcore.store/.well-known/mcp/server-card.json)
 [![MCP Protocol](https://img.shields.io/badge/MCP-Streamable_HTTP_%2B_stdio-3b82f6?style=flat-square)](https://api.instantcore.store/mcp)
 [![Settlement](https://img.shields.io/badge/Settlement-7_Rails_0%25_USDT%2FUSDC-10b981?style=flat-square)](https://instantcore.store/developers/)
