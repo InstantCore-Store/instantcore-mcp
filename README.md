@@ -15,7 +15,7 @@
 - **Live Public CSV Price Sheet**: `GET https://api.instantcore.store/catalog.csv` (RFC-4180 CSV, no auth required)
 - **OpenAPI 3.1 Spec (v5.1.0)**: `https://instantcore.store/openapi.json` (also `https://api.instantcore.store/openapi.json`)
 - **Storefront & Free Sandbox Keys (`ic_test_`)**: https://instantcore.store/ | https://instantcore.store/developers/
-- **Settlement (7 0%-Fee Stablecoin Rails)**: Polygon (default, USDT & USDC), Arbitrum (USDT & USDC), Base (USDC), and BNB Chain BEP-20 (USDT & USDC). Test top-ups start at `$1+` (`POST /v1/b2b/topup`, `polygon_usdt` default; live CEX minimums: Bybit/KuCoin/MEXC `$1`, Binance `$3` Polygon / `$5` BSC, Bitget `$5` BSC, Coinbase `$0.01` Base USDC). Volume tiers: Tier 1 Retail (`$0+`), Tier 2 VIP (`$25+`), Tier 3 Wholesale (`$100+`).
+- **Settlement (7 0%-Fee Stablecoin Rails)**: Polygon (default, USDT & USDC), Arbitrum (USDT & USDC), Base (USDC), and BNB Chain BEP-20 (USDT & USDC). Test top-ups start at `$1+` (`POST /v1/b2b/topup`, `polygon_usdt` default; live CEX minimums: Bybit/KuCoin/MEXC `$1`, Binance `$3` Polygon / `$5` BSC, Bitget `$5` BSC, Coinbase `$0.01` Base USDC). Volume tiers: Tier 1 Retail (`$0+`), Tier 1.5 Starter (`$4.90+`), Tier 2 VIP (`$24.75+`), Tier 3 Wholesale (`$99+`).
 
 ## Available MCP Tools (7)
 
@@ -164,7 +164,7 @@ All `ic_test_` calls return simulated Tier 3 balances (`$1,000.00`) and test cre
 
 - **MCP Server v1.0.2 (protocol `2026-07-28`)**: `POST https://api.instantcore.store/mcp` (`"url": "https://api.instantcore.store/mcp"`)
 - **Universal Commerce Protocol (`v2026-08-25`)**: `GET https://instantcore.store/.well-known/ucp`
-- **Live CSV Feed**: `GET https://api.instantcore.store/catalog.csv` (no auth; columns: `sku,service_id,title,brand,category,delivery_mode,card_required,stock,price_usd,tier2_usd,tier3_usd,warranty_days`)
+- **Live CSV Feed**: `GET https://api.instantcore.store/catalog.csv` (no auth; columns: `sku,service_id,title,brand,category,delivery_mode,card_required,stock,price_usd,tier2_usd,tier3_usd,warranty_days,delivery_speed`)
 - **Live JSON Catalog**: `GET https://api.instantcore.store/catalog` (`?include_assisted=1&no_card_only=1`)
 - **OpenAPI 3.1 Spec (`v5.1.0`)**: `GET https://instantcore.store/openapi.json` (direct: `GET https://api.instantcore.store/openapi.json`)
 - **PerfectPanel / SMM v2**: `POST https://api.instantcore.store/api/v2` (default `Package` mode; supports `?rate_scale=1000&no_card_only=1` and read-only `key=ic_demo_readonly&action=services`)

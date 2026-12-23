@@ -10,6 +10,15 @@
     "source": "github",
     "id": "1495640014"
   },
+  "icons": [
+    {
+      "src": "https://instantcore.store/assets/brand/avatar.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "1024x1024"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
@@ -17,7 +26,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional API key (ic_test_ sandbox or ic_live_ funded) for get_account_balance, place_wholesale_order, and get_order_status. Read-only discovery and quoting tools (search_catalog, get_brand_hub, compare_usdt_savings, get_quote_and_checkout) require no authentication.",
+          "description": "Optional API key (ic_test_ sandbox or ic_live_ funded) for balance, volume orders, and order status. Read-only discovery tools require no authentication.",
           "isRequired": false,
           "isSecret": true
         }

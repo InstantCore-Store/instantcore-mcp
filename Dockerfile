@@ -1,5 +1,7 @@
 FROM node:20-alpine
 
+LABEL io.modelcontextprotocol.server.name="store.instantcore/wholesale-marketplace"
+
 WORKDIR /app
 
 ENV NODE_ENV=production
