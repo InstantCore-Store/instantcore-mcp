@@ -4,7 +4,7 @@
  * Connects directly to the live Streamable HTTP MCP server
  * (https://api.instantcore.store/mcp) using Node 18+ built-in fetch:
  *   1. JSON-RPC 2.0 initialize handshake
- *   2. tools/list (verifies all 7 MCP tools)
+ *   2. tools/list (verifies all 11 MCP tools)
  *   3. tools/call -> search_catalog (public, no API key required)
  *   4. tools/call -> get_quote_and_checkout (7-rail 0%-fee USDT/USDC quote)
  *   5. Optional: tools/call -> get_account_balance (when INSTANTCORE_API_KEY is set)
@@ -88,7 +88,7 @@ async function main(): Promise<void> {
     {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: 'instantcore-ts-quickstart', version: '1.0.2' },
+      clientInfo: { name: 'instantcore-ts-quickstart', version: '1.1.0' },
     }
   );
   console.log('      Connected:', initRes.serverInfo || initRes);

@@ -1,326 +1,60 @@
 {
-  "name": "InstantCore Volume & Partner API - Automated Fulfillment Starter",
+  "name": "InstantCore MCP v2 - Production Automated Fulfillment Workflow",
   "nodes": [
     {
       "parameters": {
-        "content": "## InstantCore Automated Fulfillment Starter\n\n### Who is this for\nDevelopers, automation builders, and digital storefronts that need programmatic fulfillment for software subscriptions and API credits using 0%-fee multi-chain USDT or USDC settlements (Polygon, Arbitrum, Base, and BNB Chain).\n\n### How it works\n1. Reads your target SKU and quantity from **Set Order Config**.\n2. Queries the live InstantCore catalog (`GET /catalog?no_card_only=1`) and panel feed (`POST /api/v2`) to verify stock and fulfillment readiness.\n3. Submits an idempotent order (`POST /order`) using your **InstantCore API Key** header credential.\n4. Routes `200`/`202` responses to **Check Order Status**, formats actionable `402` top-up instructions when balance is low, and summarizes any other API error cleanly.\n\n### Setup\n1. Mint a free sandbox key (`ic_test_...`, `$1,000` virtual balance, zero spend) or production key (`ic_live_...`) at `https://instantcore.store/developers/`.\n2. Create an n8n **Header Auth** credential named **InstantCore API Key** with Header Name `X-API-Key` and your key as the value, then attach it to **Preview Panel Services**, **Place Order**, and **Check Order Status**.\n3. Edit `target_sku` and `quantity` inside **Set Order Config** and run the workflow.",
-        "height": 600,
-        "width": 480,
-        "color": 4
-      },
-      "id": "ic-note-overview",
-      "name": "Sticky Note - Workflow Overview",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        40,
-        -140
-      ]
-    },
-    {
-      "parameters": {
-        "content": "### 1. Trigger & Order Config\nStart manually or swap in a webhook trigger, then edit `target_sku` and `quantity` inside **Set Order Config**. No environment variables are required.",
-        "height": 180,
-        "width": 480,
-        "color": 7
-      },
-      "id": "ic-note-step1",
-      "name": "Sticky Note - 1. Configure Order",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        580,
-        -140
-      ]
-    },
-    {
-      "parameters": {
-        "content": "### 2. Catalog Discovery & Stock Gate\nFetch live availability from `GET /catalog`, preview panel rates via `POST /api/v2`, and verify `fulfillment_ready` stock before ordering. Unavailable SKUs exit with in-stock alternatives.",
-        "height": 180,
-        "width": 740,
-        "color": 7
-      },
-      "id": "ic-note-step2",
-      "name": "Sticky Note - 2. Catalog & Stock Check",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1120,
-        -140
-      ]
-    },
-    {
-      "parameters": {
-        "content": "### 3. Idempotent Order & Balance Routing\nSubmit `POST /order` with an `Idempotency-Key` and `neverError: true`. Accepted orders (`200`/`202`) fetch fulfillment status, while `402` responses return `0%`-fee top-up details.",
-        "height": 180,
-        "width": 1020,
-        "color": 7
-      },
-      "id": "ic-note-step3",
-      "name": "Sticky Note - 3. Execute Order & Route Status",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1920,
-        -140
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "ic-trigger-manual",
-      "name": "Manual Trigger",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [
-        620,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "cfg-base-url",
-              "name": "api_base_url",
-              "value": "https://api.instantcore.store",
-              "type": "string"
-            },
-            {
-              "id": "cfg-sku",
-              "name": "target_sku",
-              "value": "chatgpt-plus-1m",
-              "type": "string"
-            },
-            {
-              "id": "cfg-qty",
-              "name": "quantity",
-              "value": 1,
-              "type": "number"
-            },
-            {
-              "id": "cfg-idem",
-              "name": "idempotency_key",
-              "value": "={{ 'n8n-order-' + $now.toMillis() }}",
-              "type": "string"
-            }
-          ]
-        },
+        "httpMethod": "POST",
+        "path": "instantcore-mcp-fulfill",
+        "responseMode": "responseNode",
         "options": {}
       },
-      "id": "ic-set-config",
-      "name": "Set Order Config",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        860,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "={{ $json.api_base_url + '/catalog?no_card_only=1' }}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/json"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "ic-fetch-catalog",
-      "name": "Fetch Live Catalog",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1160,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const cfg = $('Set Order Config').first().json;\nconst payload = $input.first().json || {};\nconst catalog = Array.isArray(payload.catalog)\n  ? payload.catalog\n  : Array.isArray(payload)\n    ? payload\n    : [];\n\nconst targetSku = String(cfg.target_sku || 'chatgpt-plus-1m').trim();\nconst targetLower = targetSku.toLowerCase();\nconst requestedQty = Math.max(1, Number(cfg.quantity || 1));\n\nconst match = catalog.find(\n  (item) => item && String(item.sku || item.id || '').trim().toLowerCase() === targetLower\n);\n\nconst availableStock = Number(match?.stock ?? 0);\nconst fulfillmentReady = Boolean(match && match.fulfillment_ready !== false);\nconst inStock = Boolean(match && fulfillmentReady && availableStock >= requestedQty);\nconst unitPriceUsd = Number(\n  match?.your_unit_price_usd ?? match?.retail_price_usd ?? 0\n);\n\nconst alternatives = catalog\n  .filter(\n    (item) =>\n      item &&\n      item.fulfillment_ready !== false &&\n      Number(item.stock ?? 0) >= requestedQty &&\n      String(item.sku || item.id || '').toLowerCase() !== targetLower\n  )\n  .slice(0, 3)\n  .map((item) => ({\n    sku: item.sku || item.id,\n    title: item.title,\n    stock: Number(item.stock ?? 0),\n    retail_price_usd: item.retail_price_usd ?? null,\n    wholesale_tier3_price_usd: item.wholesale_tier3_price_usd ?? null,\n  }));\n\nreturn [\n  {\n    json: {\n      target_sku: targetSku,\n      quantity: requestedQty,\n      found: Boolean(match),\n      in_stock: inStock,\n      fulfillment_ready: fulfillmentReady,\n      available_stock: availableStock,\n      title: match?.title || null,\n      delivery_speed: match?.delivery_speed || null,\n      unit_price_usd: unitPriceUsd > 0 ? unitPriceUsd : null,\n      estimated_total_usd: unitPriceUsd > 0 ? Number((unitPriceUsd * requestedQty).toFixed(2)) : null,\n      tier_prices_usd: match\n        ? {\n            tier1_retail: match.retail_price_usd ?? null,\n            tier1_5_partner_starter: match.partner_starter_tier1_5_price_usd ?? null,\n            tier2_vip: match.vip_tier2_price_usd ?? null,\n            tier3_wholesale: match.wholesale_tier3_price_usd ?? null,\n          }\n        : null,\n      catalog_count: catalog.length,\n      alternatives,\n    },\n  },\n];"
-      },
-      "id": "ic-filter-sku",
-      "name": "Filter Target SKU & Stock",
-      "type": "n8n-nodes-base.code",
+      "id": "ic-node-webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        1400,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond-sku-in-stock",
-              "leftValue": "={{ $json.in_stock }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "ic-if-in-stock",
-      "name": "SKU Available & In Stock?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1640,
-        140
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "oos-status",
-              "name": "status",
-              "value": "SKU_UNAVAILABLE",
-              "type": "string"
-            },
-            {
-              "id": "oos-sku",
-              "name": "target_sku",
-              "value": "={{ $json.target_sku }}",
-              "type": "string"
-            },
-            {
-              "id": "oos-stock",
-              "name": "available_stock",
-              "value": "={{ $json.available_stock }}",
-              "type": "number"
-            },
-            {
-              "id": "oos-qty",
-              "name": "requested_quantity",
-              "value": "={{ $json.quantity }}",
-              "type": "number"
-            },
-            {
-              "id": "oos-msg",
-              "name": "message",
-              "value": "={{ 'Target SKU ' + $json.target_sku + ' is currently unavailable or below requested quantity (' + $json.available_stock + ' < ' + $json.quantity + '). Review suggested in-stock alternatives.' }}",
-              "type": "string"
-            },
-            {
-              "id": "oos-alts",
-              "name": "alternatives",
-              "value": "={{ $json.alternatives }}",
-              "type": "array"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "ic-handle-oos",
-      "name": "Format Unavailable SKU Notice",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1640,
-        380
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $('Set Order Config').first().json.api_base_url + '/api/v2?no_card_only=1' }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Accept",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "action",
-              "value": "services"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "ic-preview-apiv2",
-      "name": "Preview Panel Services",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1160,
-        380
+        240,
+        300
       ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_CREDENTIAL_ID",
-          "name": "InstantCore API Key"
-        }
-      }
+      "webhookId": "instantcore-mcp-fulfill-v2"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Set Order Config').first().json.api_base_url + '/order' }}",
+        "url": "https://api.instantcore.store/mcp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "Idempotency-Key",
-              "value": "={{ $('Set Order Config').first().json.idempotency_key }}"
+              "name": "Content-Type",
+              "value": "application/json"
             },
             {
               "name": "Accept",
-              "value": "application/json"
+              "value": "application/json, text/event-stream"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ sku: $json.target_sku, qty: $json.quantity }) }}",
+        "jsonBody": "={{ JSON.stringify([{ jsonrpc: '2.0', id: 'search', method: 'tools/call', params: { name: 'search_catalog', arguments: { query: ($json.body && $json.body.sku) || $json.sku || 'outlook-oauth2-acc', limit: 3 } } }, { jsonrpc: '2.0', id: 'quote', method: 'tools/call', params: { name: 'get_quote_and_checkout', arguments: { sku: ($json.body && $json.body.sku) || $json.sku || 'outlook-oauth2-acc', quantity: Math.max(1, Number(($json.body && $json.body.quantity) || $json.quantity || 1)) } } }, { jsonrpc: '2.0', id: 'balance', method: 'tools/call', params: { name: 'get_account_balance', arguments: {} } }]) }}",
         "options": {
           "response": {
             "response": {
-              "fullResponse": true,
               "neverError": true
             }
           }
         }
       },
-      "id": "ic-place-order",
-      "name": "Place Order",
+      "id": "ic-node-mcp-search-quote",
+      "name": "AI Agent / MCP Client Tool (search_catalog & get_product_quote)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1960,
-        140
+        520,
+        300
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -340,8 +74,8 @@
           },
           "conditions": [
             {
-              "id": "cond-http-200-202",
-              "leftValue": "={{ Number($json.statusCode) === 200 || Number($json.statusCode) === 202 }}",
+              "id": "cond-balance-and-quote-ok",
+              "leftValue": "={{ (() => { const items = Array.isArray($json) ? $json : [ $json ]; const parseRes = (id) => { const entry = items.find((x) => x && x.id === id); const txt = entry?.result?.content?.[0]?.text; if (!txt) return null; try { return JSON.parse(txt); } catch { return null; } }; const q = parseRes('quote'); const b = parseRes('balance'); const totalUsd = Number(q?.total_usd ?? q?.estimated_total_usd ?? q?.unit_price_usd ?? 0); const balUsd = Number(b?.balance_usd ?? b?.available_balance_usd ?? 0); const inStock = q?.in_stock !== false && Number(q?.stock ?? q?.available_stock ?? 1) >= 1; return Boolean(inStock && totalUsd > 0 && balUsd >= totalUsd); })() }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -354,39 +88,52 @@
         },
         "options": {}
       },
-      "id": "ic-if-order-accepted",
-      "name": "Order Accepted (200/202)?",
+      "id": "ic-node-balance-guard",
+      "name": "Balance Guard IF",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2200,
-        140
+        820,
+        300
       ]
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "={{ $('Set Order Config').first().json.api_base_url + '/order/' + ($json.body?.order_id || $json.body?.public_ref || $json.order_id || $json.public_ref || '') }}",
+        "method": "POST",
+        "url": "https://api.instantcore.store/mcp",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "Accept",
+              "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
             }
           ]
         },
-        "options": {}
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', id: 'order', method: 'tools/call', params: { name: 'place_wholesale_order', arguments: { sku: ($('Webhook Trigger').first().json.body && $('Webhook Trigger').first().json.body.sku) || $('Webhook Trigger').first().json.sku || 'outlook-oauth2-acc', quantity: Math.max(1, Number(($('Webhook Trigger').first().json.body && $('Webhook Trigger').first().json.body.quantity) || $('Webhook Trigger').first().json.quantity || 1)), idempotency_key: ($('Webhook Trigger').first().json.body && $('Webhook Trigger').first().json.body.idempotency_key) || ('n8n-mcp-' + $now.toMillis()) } } }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
       },
-      "id": "ic-check-status",
-      "name": "Check Order Status",
+      "id": "ic-node-mcp-place-order",
+      "name": "MCP Tool (place_wholesale_order)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2460,
-        120
+        1120,
+        220
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -397,254 +144,90 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond-http-402",
-              "leftValue": "={{ Number($json.statusCode) === 402 || ($json.body && $json.body.error_code === 'INSUFFICIENT_BALANCE') }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+        "jsCode": "const raw = $input.first().json || {};\nconst reqBody = $('Webhook Trigger').first().json.body || $('Webhook Trigger').first().json || {};\nconst requestedSku = String(reqBody.sku || 'outlook-oauth2-acc').trim();\nconst requestedQty = Math.max(1, Number(reqBody.quantity || 1));\n\nlet parsedPayload = raw;\nif (raw && raw.result && Array.isArray(raw.result.content) && raw.result.content[0]?.text) {\n  try {\n    parsedPayload = JSON.parse(raw.result.content[0].text);\n  } catch {\n    parsedPayload = { raw_text: raw.result.content[0].text };\n  }\n}\n\nconst isError = Boolean(raw.error || raw.result?.isError || parsedPayload?.ok === false || parsedPayload?.error);\nconst deliveredItems = Array.isArray(parsedPayload?.credentials)\n  ? parsedPayload.credentials\n  : Array.isArray(parsedPayload?.items)\n    ? parsedPayload.items\n    : parsedPayload?.credential\n      ? [parsedPayload.credential]\n      : [];\n\nreturn [\n  {\n    json: {\n      ok: !isError,\n      mode: parsedPayload?.sandbox === true ? 'sandbox' : 'live',\n      sku: parsedPayload?.sku || requestedSku,\n      quantity: requestedQty,\n      order_id: parsedPayload?.order_id ?? null,\n      public_ref: parsedPayload?.public_ref ?? null,\n      status: parsedPayload?.status || (isError ? 'ORDER_FAILED' : 'DELIVERED'),\n      credentials: deliveredItems,\n      error: isError ? (raw.error?.message || parsedPayload?.error || 'Order execution failed') : null,\n      topup_hint: isError\n        ? 'Top up $1+ via 0%-fee Polygon/Base USDT/USDC (POST /v1/b2b/topup) or use stateless POST /v1/x402/order.'\n        : null,\n    },\n  },\n];"
       },
-      "id": "ic-if-402-balance",
-      "name": "Is 402 Insufficient Balance?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "id": "ic-node-credential-parser",
+      "name": "Credential Parser Code Node",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        2460,
-        340
+        1400,
+        220
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "topup-status",
-              "name": "status",
-              "value": "INSUFFICIENT_BALANCE",
-              "type": "string"
-            },
-            {
-              "id": "topup-http",
-              "name": "http_status",
-              "value": 402,
-              "type": "number"
-            },
-            {
-              "id": "topup-req",
-              "name": "required_usd",
-              "value": "={{ $json.body?.required_usd ?? null }}",
-              "type": "number"
-            },
-            {
-              "id": "topup-bal",
-              "name": "balance_usd",
-              "value": "={{ $json.body?.balance_usd ?? null }}",
-              "type": "number"
-            },
-            {
-              "id": "topup-shortfall",
-              "name": "shortfall_usd",
-              "value": "={{ $json.body?.shortfall_usd ?? null }}",
-              "type": "number"
-            },
-            {
-              "id": "topup-rail",
-              "name": "recommended_rail",
-              "value": "={{ $json.body?.recommended_rail || 'polygon_usdt' }}",
-              "type": "string"
-            },
-            {
-              "id": "topup-endpoint",
-              "name": "topup_endpoint",
-              "value": "={{ $json.body?.topup_api?.endpoint || 'https://api.instantcore.store/v1/b2b/topup' }}",
-              "type": "string"
-            },
-            {
-              "id": "topup-next",
-              "name": "next_step",
-              "value": "Fund $1.00+ via 0%-fee multi-chain USDT/USDC (Polygon default) at https://instantcore.store/developers/ or POST /v1/b2b/topup, then retry with the same Idempotency-Key.",
-              "type": "string"
-            }
-          ]
-        },
+        "respondWith": "json",
+        "responseBody": "={{ $json.order_id !== undefined ? $json : { ok: false, status: 'INSUFFICIENT_BALANCE_OR_OUT_OF_STOCK', message: 'Balance guard halted order before submission. Top up $1.00+ via 0%-fee Polygon/Base USDT or USDC (POST /v1/b2b/topup), or call stateless POST /v1/x402/order.', developers_url: 'https://instantcore.store/developers/' } }}",
         "options": {}
       },
-      "id": "ic-handle-402",
-      "name": "Format 402 Top-Up Action",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "ic-node-respond-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
-        2720,
-        260
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "err-status",
-              "name": "status",
-              "value": "ORDER_ERROR",
-              "type": "string"
-            },
-            {
-              "id": "err-http",
-              "name": "http_status",
-              "value": "={{ Number($json.statusCode || 0) }}",
-              "type": "number"
-            },
-            {
-              "id": "err-code",
-              "name": "error_code",
-              "value": "={{ $json.body?.error_code || 'API_ERROR' }}",
-              "type": "string"
-            },
-            {
-              "id": "err-msg",
-              "name": "error_message",
-              "value": "={{ $json.body?.error || $json.body?.message || 'Unexpected API response from POST /order' }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "ic-handle-order-error",
-      "name": "Format Order Error Summary",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2720,
-        480
+        1680,
+        300
       ]
     }
   ],
   "connections": {
-    "Manual Trigger": {
+    "Webhook Trigger": {
       "main": [
         [
           {
-            "node": "Set Order Config",
+            "node": "AI Agent / MCP Client Tool (search_catalog & get_product_quote)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Set Order Config": {
+    "AI Agent / MCP Client Tool (search_catalog & get_product_quote)": {
       "main": [
         [
           {
-            "node": "Fetch Live Catalog",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Preview Panel Services",
+            "node": "Balance Guard IF",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch Live Catalog": {
+    "Balance Guard IF": {
       "main": [
         [
           {
-            "node": "Filter Target SKU & Stock",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Filter Target SKU & Stock": {
-      "main": [
-        [
-          {
-            "node": "SKU Available & In Stock?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "SKU Available & In Stock?": {
-      "main": [
-        [
-          {
-            "node": "Place Order",
+            "node": "MCP Tool (place_wholesale_order)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Format Unavailable SKU Notice",
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Place Order": {
+    "MCP Tool (place_wholesale_order)": {
       "main": [
         [
           {
-            "node": "Order Accepted (200/202)?",
+            "node": "Credential Parser Code Node",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Order Accepted (200/202)?": {
+    "Credential Parser Code Node": {
       "main": [
         [
           {
-            "node": "Check Order Status",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Is 402 Insufficient Balance?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is 402 Insufficient Balance?": {
-      "main": [
-        [
-          {
-            "node": "Format 402 Top-Up Action",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Format Order Error Summary",
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -658,6 +241,6 @@
   },
   "meta": {
     "templateCredsSetupCompleted": false,
-    "notes": "Configure an n8n Header Auth (httpHeaderAuth) credential named InstantCore API Key with Header Name X-API-Key using your free ic_test_ sandbox key from https://instantcore.store/developers/ (zero charges, $1,000 virtual balance). Switch to a funded ic_live_ key ($1+ 0%-fee 7-rail USDT/USDC top-up; T1.5 $4.90 / T2 $24.75 / T3 $99.00) for production."
+    "notes": "Configure an n8n Header Auth (httpHeaderAuth) credential named InstantCore API Key with Header Name X-API-Key using your free ic_test_ sandbox key from https://instantcore.store/developers/ (zero charges, $1,000 virtual balance). Switch to a funded ic_live_ key ($1+ 0%-fee 7-rail USDT/USDC top-up; T1.5 $4.90+ / T2 $24.75+ / T3 $99+) for production, or test live for $0.79 with outlook-oauth2-acc."
   }
 }
