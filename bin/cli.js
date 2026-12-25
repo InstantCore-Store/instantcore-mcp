@@ -9,7 +9,7 @@
  *   - ALL diagnostics, startup banners, and errors go exclusively to stderr (console.error).
  */
 
-const PKG_VERSION = '1.0.2';
+const PKG_VERSION = '1.1.0';
 const DEFAULT_MCP_URL = 'https://api.instantcore.store/mcp';
 const DEFAULT_PROTOCOL_VERSION = '2026-07-28';
 const OFFLINE_FALLBACK_PROTOCOL_VERSION = '2025-11-25';
@@ -134,7 +134,7 @@ const OFFLINE_MCP_TOOLS = Object.freeze([
   {
     name: 'get_account_balance',
     description:
-      'Check authenticated InstantCore wholesale wallet balance (unified USD funded via 7-rail USDT & USDC across Polygon, BNB Chain, Arbitrum, and Base) and active volume tier (T1 Retail, T2 VIP at $25+, T3 Wholesale at $100+). Supports free ic_test_ sandbox keys ($1,000 simulated balance).',
+      'Check authenticated InstantCore wholesale wallet balance (unified USD funded via 7-rail USDT & USDC across Polygon, BNB Chain, Arbitrum, and Base) and active volume tier (T1 Retail at $0+, T1.5 Starter at $4.90+, T2 VIP at $24.75+, T3 Wholesale at $99.00+). Supports free ic_test_ sandbox keys ($1,000 simulated balance).',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -207,7 +207,7 @@ const OFFLINE_MCP_TOOLS = Object.freeze([
   {
     name: 'get_quote_and_checkout',
     description:
-      'Public read-only quote and checkout handoff tool (no authentication required). Given a SKU and quantity, returns exact live 0%-fee multi-chain USDT & USDC quote across T1/T2/T3 tiers, stock status, delivery speed, upfront prerequisites (card/region/own-email/relay), sub-$3 micro-checkout options (Web3 exact pay vs $3 CEX Pass with instant reusable IC-CRED store credit), direct 1-click Web & Telegram checkout links, and ready-to-call place_wholesale_order arguments.',
+      'Public read-only quote and checkout handoff tool (no authentication required). Given a SKU and quantity, returns exact live 0%-fee multi-chain USDT & USDC quote across T1 Retail ($0+), T1.5 Starter ($4.90+), T2 VIP ($24.75+), and T3 Wholesale ($99.00+) tiers, stock status, delivery speed, upfront prerequisites (card/region/own-email/relay), sub-$3 micro-checkout options (Web3 exact pay vs $3 CEX Pass with instant reusable IC-CRED store credit), direct 1-click Web & Telegram checkout links, and ready-to-call place_wholesale_order arguments.',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
@@ -256,6 +256,159 @@ const OFFLINE_MCP_TOOLS = Object.freeze([
         order_id: {
           type: ['integer', 'string'],
           description: 'Numeric order ID or opaque IC- public_ref returned by place_wholesale_order.',
+        },
+        api_key: {
+          type: 'string',
+          description: 'Optional API key fallback if X-API-Key or Authorization: Bearer header is not set.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'create_topup_invoice',
+    description:
+      'Create or reuse a 0%-fee multi-chain USDT or USDC deposit invoice via /v1/b2b/topup to fund your authenticated unified USD wallet (minimum $1.00, 7 EVM rails across Polygon, Arbitrum, Base, and BNB Chain). Returns treasury address, exact expected transfer amount, topup_id, and expiration timestamp.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['amount_usd'],
+      properties: {
+        amount_usd: {
+          type: 'number',
+          minimum: 1,
+          maximum: 50000,
+          description: 'Deposit amount in USD (minimum 1.00, maximum 50000.00).',
+        },
+        network: {
+          type: 'string',
+          enum: [
+            'polygon',
+            'arbitrum',
+            'base',
+            'bsc',
+            'polygon_usdt',
+            'polygon_usdc',
+            'arbitrum_usdt',
+            'arbitrum_usdc',
+            'base_usdc',
+            'bsc_usdt',
+            'bsc_usdc',
+          ],
+          default: 'polygon',
+          description: 'Target EVM network or rail key (default "polygon"). Base supports USDC only.',
+        },
+        token: {
+          type: 'string',
+          enum: ['USDT', 'USDC'],
+          default: 'USDT',
+          description: 'Stablecoin token symbol (USDT or USDC; Base uses USDC).',
+        },
+        pay_rail: {
+          type: 'string',
+          enum: ['cex', 'web3'],
+          default: 'cex',
+          description: 'Optional transfer precision mode ("cex" for 2-decimal exchange withdrawals, "web3" for 6-decimal direct wallet transfers).',
+        },
+        api_key: {
+          type: 'string',
+          description: 'Optional live API key fallback if X-API-Key or Authorization: Bearer header is not set (ic_live_ or ic_b2b_).',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'verify_topup_tx',
+    description:
+      'Submit an on-chain EVM stablecoin deposit transaction hash (0x...) to /v1/b2b/verify-tx for immediate verification across Polygon, Arbitrum, Base, and BNB Chain and instant unified USD wallet credit.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['tx_hash'],
+      properties: {
+        tx_hash: {
+          type: 'string',
+          pattern: '^0x[a-fA-F0-9]{64}$',
+          description: '66-character 0x-prefixed EVM transaction hash of your USDT or USDC deposit.',
+        },
+        invoice_id: {
+          type: 'string',
+          description: 'Optional topup_id or invoice_id returned by create_topup_invoice (auto-matches your latest pending invoice if omitted).',
+        },
+        api_key: {
+          type: 'string',
+          description: 'Optional live API key fallback if X-API-Key or Authorization: Bearer header is not set (ic_live_ or ic_b2b_).',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_totp_code',
+    description:
+      'Generate a 6-digit RFC 6238 SHA-1 TOTP authenticator code locally from a Base32 2FA secret key (30-second period). Pure local computation with zero external network calls and no authentication required.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['secret'],
+      properties: {
+        secret: {
+          type: 'string',
+          description: 'Base32-encoded TOTP 2FA secret key (spaces, hyphens, or otpauth URI accepted).',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'open_order_support_ticket',
+    description:
+      'Open an idempotent warranty or delivery support claim for an order owned by your authenticated API key via /v1/b2b/orders/:id/claim. Accepts numeric order_id or opaque IC- public_ref, claim reason, and optional evidence details.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['order_id', 'reason'],
+      properties: {
+        order_id: {
+          type: ['integer', 'string'],
+          description: 'Numeric order ID or opaque IC- public_ref owned by your authenticated account.',
+        },
+        reason: {
+          type: 'string',
+          minLength: 3,
+          maxLength: 500,
+          description: 'Concise description of the warranty or delivery issue (3 to 500 characters).',
+        },
+        evidence_text: {
+          type: 'string',
+          maxLength: 2000,
+          description: 'Optional diagnostic details, error output, or activation steps attempted.',
+        },
+        screenshot_url: {
+          type: 'string',
+          maxLength: 500,
+          description: 'Optional HTTPS URL to an unedited error screenshot or screen recording.',
         },
         api_key: {
           type: 'string',
@@ -408,7 +561,7 @@ function buildOfflineIntrospectionFallback(msg, hasId) {
             version: PKG_VERSION,
           },
           instructions:
-            'InstantCore digital subscription and wholesale fulfillment MCP server. Discovery and quoting tools (search_catalog, get_brand_hub, compare_usdt_savings, get_quote_and_checkout) work without authentication. Balance, wholesale orders, and order lookup require X-API-Key or Authorization: Bearer (free ic_test_ sandbox keys or funded ic_live_ keys at https://instantcore.store/developers/).',
+            'InstantCore digital subscription and wholesale fulfillment MCP server. Discovery, quoting, and local TOTP tools (search_catalog, get_brand_hub, compare_usdt_savings, get_quote_and_checkout, get_totp_code) work without authentication. Balance, wallet top-ups, tx verification, wholesale orders, order lookup, and support claims require X-API-Key or Authorization: Bearer (free ic_test_ sandbox keys or funded ic_live_ keys at https://instantcore.store/developers/).',
         },
       },
     };
