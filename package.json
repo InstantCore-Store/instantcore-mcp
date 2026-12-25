@@ -1,6 +1,6 @@
 {
   "name": "@instantcore/mcp",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Digital subscriptions & APIs MCP bridge for InstantCore Store (0%-fee USDT & USDC across 7 EVM rails).",
   "mcpName": "store.instantcore/wholesale-marketplace",
   "license": "MIT",

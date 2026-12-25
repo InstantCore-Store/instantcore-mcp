@@ -3,7 +3,7 @@
   "name": "store.instantcore/wholesale-marketplace",
   "title": "InstantCore Wholesale & Volume Catalog",
   "description": "Digital subscriptions & APIs. 0%-fee multi-chain USDT & USDC across 7 EVM rails (4 chains).",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "websiteUrl": "https://instantcore.store/",
   "repository": {
     "url": "https://github.com/InstantCore-Store/instantcore-mcp",
